@@ -10,7 +10,7 @@ Use one client for live Tadawul quotes, market-level insights, company/fundament
 
 ## Features
 
-- **Real-time quotes** for 350+ Tadawul stocks
+- **Real-time quotes** for every company listed on TASI and Nomu
 - **Batch quotes** for up to 50 symbols per request
 - **Historical and intraday OHLCV** (`1min`, `5min`, `15min`, `30min`, `60min`, `1d`, `1w`, `1mo`; plan-limited)
 - **Market overview** with index scoping (`TASI`/`NOMU`)
