@@ -94,6 +94,13 @@ class TestArgumentParser:
         assert args.to_date == "2024-01-10"
         assert args.interval == "1d"
 
+    def test_parser_historical_adjustment(self):
+        """historical --adjustment takes capital or none."""
+        parser = _build_parser()
+        args = parser.parse_args(["historical", "2222", "--adjustment", "none"])
+        assert args.adjustment == "none"
+        assert parser.parse_args(["historical", "2222"]).adjustment is None
+
     def test_parser_historical_intraday_intervals(self):
         """Test historical parser accepts 30m and 60m intervals."""
         parser = _build_parser()

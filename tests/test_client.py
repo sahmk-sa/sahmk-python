@@ -502,6 +502,24 @@ class TestHistoricalEndpoint:
         assert len(result["data"]) == 2
 
     @responses.activate
+    def test_historical_adjustment_none_query(self, mock_client, sample_historical_response):
+        """adjustment is sent only when given."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/historical/2222/",
+            json=sample_historical_response,
+            status=200,
+        )
+        mock_client.historical("2222", adjustment="none")
+        mock_client.historical("2222")
+        assert "adjustment=none" in responses.calls[0].request.url
+        assert "adjustment" not in responses.calls[1].request.url
+
+    def test_historical_rejects_unknown_adjustment(self, mock_client):
+        with pytest.raises(ValueError, match="adjustment"):
+            mock_client.historical("2222", adjustment="split")
+
+    @responses.activate
     def test_historical_with_all_params(self, mock_client, sample_historical_response):
         """Test getting historical data with all params."""
         responses.add(

@@ -512,7 +512,14 @@ class SahmkClient:
     # -------------------------------------------------------------------------
 
     def historical(
-        self, symbol, from_date=None, to_date=None, interval=None, limit=None, offset=None
+        self,
+        symbol,
+        from_date=None,
+        to_date=None,
+        interval=None,
+        limit=None,
+        offset=None,
+        adjustment=None,
     ):
         """
         Get historical OHLCV data (Starter+ plan).
@@ -529,6 +536,13 @@ class SahmkClient:
             limit: Optional max bars to return (backend default 500, max 2000)
             offset: Optional bars to skip from the start of the
                     chronologically ordered result (default 0)
+            adjustment: "capital" (default) or "none". "capital" is the
+                    exchange Performance Summary print, adjusted for bonus
+                    shares, splits, and rights; cash dividends are not
+                    removed. "none" is the exchange Unadjusted Prices &
+                    Volume tab, as printed. ``adjusted_close`` is the
+                    capital-adjusted close either way. Daily, weekly, and
+                    monthly bars only; intraday bars are as traded.
 
         Returns:
             HistoricalResponse with .data list of OHLCV objects
@@ -547,6 +561,10 @@ class SahmkClient:
             if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
                 raise ValueError("offset must be a non-negative integer")
             params["offset"] = offset
+        if adjustment is not None:
+            if adjustment not in ("capital", "none"):
+                raise ValueError('adjustment must be "capital" or "none"')
+            params["adjustment"] = adjustment
         data = self._request("GET", f"/historical/{symbol}/", params=params)
         return HistoricalResponse.from_dict(data)
 

@@ -99,6 +99,14 @@ def _build_parser():
             "1m means one month, not one minute."
         ),
     )
+    historical_parser.add_argument(
+        "--adjustment",
+        choices=["capital", "none"],
+        help=(
+            "capital (default): exchange Performance Summary print, adjusted for bonus "
+            "shares, splits, and rights. none: exchange Unadjusted Prices & Volume tab."
+        ),
+    )
     _compact_arg(historical_parser)
 
     company_parser = subparsers.add_parser(
@@ -445,6 +453,7 @@ def main(argv=None):
                 interval=args.interval,
                 limit=args.limit,
                 offset=args.offset,
+                adjustment=args.adjustment,
             )
         elif args.command == "company":
             result = client.company(args.symbol)
