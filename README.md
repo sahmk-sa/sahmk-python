@@ -178,6 +178,7 @@ sahmk market gainers --limit 5 --index NOMUC
 sahmk historical 2222 --from 2026-01-01 --to 2026-01-28
 sahmk historical 2222 --from 2026-01-01 --to 2026-01-03 --interval 60min
 sahmk historical 2222 --from 2026-11-20 --to 2026-11-24 --interval 5min --limit 2000
+sahmk historical 9607 --from 2026-08-01 --to 2026-08-31 --adjustment none
 sahmk company 2222
 sahmk financials 2222
 sahmk ratios 2222 --history latest --period annual --metrics core

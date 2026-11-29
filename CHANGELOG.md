@@ -4,6 +4,18 @@ All notable changes to the `sahmk` Python SDK will be documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] — 2026-11-29
+
+### Added
+
+- `historical(..., adjustment=...)` and `sahmk historical --adjustment`. `"capital"`
+  (the default) is the exchange Performance Summary print, adjusted for bonus shares,
+  splits, and rights; cash dividends are not removed. `"none"` is the exchange
+  Unadjusted Prices & Volume tab, as printed. The bars have the same fields either way,
+  and `adjusted_close` is the capital-adjusted close in both. Daily, weekly, and monthly
+  bars only; intraday bars are as traded. A symbol whose unadjusted history is not
+  available yet returns `UNADJUSTED_UNAVAILABLE` (HTTP 422).
+
 ## [0.17.1] — 2026-11-26
 
 ### Added
