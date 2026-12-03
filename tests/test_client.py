@@ -982,6 +982,22 @@ class TestCompanyEndpoints:
         request = responses.calls[0].request.url
         assert "market=NOMU" in request
 
+    @responses.activate
+    def test_companies_accumulated_losses_filter(self, mock_client):
+        """Test the accumulated-loss filter is sent and validated."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/companies/",
+            json={"results": [], "count": 0, "total": 0, "limit": 100, "offset": 0},
+            status=200,
+        )
+
+        mock_client.companies(accumulated_losses="50_PLUS")
+
+        assert "accumulated_losses=50_plus" in responses.calls[0].request.url
+        with pytest.raises(ValueError, match="accumulated_losses must be one of"):
+            mock_client.companies(accumulated_losses="red")
+
     def test_companies_invalid_limit_raises(self, mock_client):
         """Test company directory rejects non-positive limits."""
         with pytest.raises(ValueError, match="limit must be greater than 0"):

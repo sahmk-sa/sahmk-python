@@ -4,6 +4,16 @@ All notable changes to the `sahmk` Python SDK will be documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `companies(..., accumulated_losses=...)` filters the directory by accumulated-loss
+  status (`"flagged"`, `"not_flagged"`, `"unknown"`) or band (`"20_35"`, `"35_50"`,
+  `"50_plus"`). Each result now carries `screening.accumulated_losses` with `status`
+  and `band`; Starter and above also get `percent_of_capital`, `as_of` and `source`.
+  `screening.shariah` is reserved and is `None` for now.
+
 ## [0.18.0] — 2026-11-29
 
 ### Added

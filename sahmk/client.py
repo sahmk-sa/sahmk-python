@@ -429,7 +429,11 @@ class SahmkClient:
         if offset < 0:
             raise ValueError("offset must be greater than or equal to 0")
 
-    def _companies_params(self, search=None, market=None, limit=100, offset=0):
+    ACCUMULATED_LOSSES_FILTERS = ("flagged", "not_flagged", "unknown", "20_35", "35_50", "50_plus")
+
+    def _companies_params(
+        self, search=None, market=None, limit=100, offset=0, accumulated_losses=None
+    ):
         """Build validated query params for the company directory endpoint."""
         self._validate_limit_offset(limit=limit, offset=offset)
         params = {"limit": limit, "offset": offset}
@@ -438,6 +442,14 @@ class SahmkClient:
         normalized_market = self._normalize_market_index(market)
         if normalized_market is not None:
             params["market"] = normalized_market
+        if accumulated_losses is not None:
+            value = str(accumulated_losses).strip().lower()
+            if value not in self.ACCUMULATED_LOSSES_FILTERS:
+                raise ValueError(
+                    "accumulated_losses must be one of: "
+                    + ", ".join(self.ACCUMULATED_LOSSES_FILTERS)
+                )
+            params["accumulated_losses"] = value
         return params
 
     # -------------------------------------------------------------------------
@@ -786,7 +798,7 @@ class SahmkClient:
     # Company Data
     # -------------------------------------------------------------------------
 
-    def companies(self, search=None, market=None, limit=100, offset=0):
+    def companies(self, search=None, market=None, limit=100, offset=0, accumulated_losses=None):
         """
         Discover listed companies/symbols for quote/company workflows.
 
@@ -796,9 +808,14 @@ class SahmkClient:
                     is accepted and normalized to "NOMU".
             limit: Page size (must be > 0, default: 100).
             offset: Pagination offset (must be >= 0, default: 0).
+            accumulated_losses: Optional filter: "flagged", "not_flagged",
+                    "unknown", or a band "20_35", "35_50", "50_plus".
 
         Returns:
             Raw API response with keys such as results/count/total/limit/offset.
+            Each result carries ``screening.accumulated_losses`` with ``status``
+            and ``band``; Starter and above also get ``percent_of_capital``,
+            ``as_of`` and ``source``.
         """
         return self._request(
             "GET",
@@ -808,6 +825,7 @@ class SahmkClient:
                 market=market,
                 limit=limit,
                 offset=offset,
+                accumulated_losses=accumulated_losses,
             ),
         )
 
