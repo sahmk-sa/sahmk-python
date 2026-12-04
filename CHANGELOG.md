@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-04
+
 ### Added
 
 - `companies(..., accumulated_losses=...)` filters the directory by accumulated-loss
