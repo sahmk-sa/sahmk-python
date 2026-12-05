@@ -117,7 +117,9 @@ print(nomu_companies["count"])
 
 ```python
 # Companies whose latest disclosure puts accumulated losses at 50% of capital or more.
-# Also: "flagged", "not_flagged", "unknown", "20_35", "35_50".
+# Also: "flagged", "not_flagged", "unknown", "not_applicable", "20_35", "35_50".
+# "unknown" means no disclosure in the last 12 months, not unflagged.
+# ETFs, closed-end funds and Sukuk are "not_applicable".
 flagged = client.companies(accumulated_losses="50_plus")
 for row in flagged["results"]:
     print(row["symbol"], row["screening"]["accumulated_losses"])

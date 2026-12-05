@@ -429,7 +429,9 @@ class SahmkClient:
         if offset < 0:
             raise ValueError("offset must be greater than or equal to 0")
 
-    ACCUMULATED_LOSSES_FILTERS = ("flagged", "not_flagged", "unknown", "20_35", "35_50", "50_plus")
+    ACCUMULATED_LOSSES_FILTERS = (
+        "flagged", "not_flagged", "unknown", "not_applicable", "20_35", "35_50", "50_plus"
+    )
 
     def _companies_params(
         self, search=None, market=None, limit=100, offset=0, accumulated_losses=None
@@ -541,7 +543,10 @@ class SahmkClient:
             from_date: Start date YYYY-MM-DD (default: 30 days ago)
             to_date: End date YYYY-MM-DD (default: today)
             interval: One of "1min", "5min", "15min", "30min", "60min", "1d",
-                      "1w", "1mo" (default: "1d"). Legacy aliases "30m",
+                      "1w", "1mo" (default: "1d"). A "1w" bar is one Saudi
+                      trading week, Sunday to Thursday (Saturday to Wednesday
+                      before 30 June 2013), dated by its last session.
+                      Legacy aliases "30m",
                       "60m", and "1m" are still accepted; "1m" means one
                       month, not one minute. Intraday intervals and date
                       windows depend on your plan.
@@ -809,13 +814,16 @@ class SahmkClient:
             limit: Page size (must be > 0, default: 100).
             offset: Pagination offset (must be >= 0, default: 0).
             accumulated_losses: Optional filter: "flagged", "not_flagged",
-                    "unknown", or a band "20_35", "35_50", "50_plus".
+                    "unknown", "not_applicable", or a band "20_35", "35_50",
+                    "50_plus". Case-insensitive.
 
         Returns:
             Raw API response with keys such as results/count/total/limit/offset.
             Each result carries ``screening.accumulated_losses`` with ``status``
             and ``band``; Starter and above also get ``percent_of_capital``,
-            ``as_of`` and ``source``.
+            ``as_of`` and ``source``. ``"unknown"`` means no disclosure in the
+            last 12 months; it is not the same as unflagged.
+            ``"not_applicable"`` is for ETFs, closed-end funds and Sukuk.
         """
         return self._request(
             "GET",

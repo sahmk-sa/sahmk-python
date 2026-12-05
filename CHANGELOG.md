@@ -6,6 +6,26 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-05
+
+### Added
+
+- `companies(accumulated_losses="not_applicable")`. ETFs, closed-end funds and Sukuk
+  now carry `status: "not_applicable"` instead of `"unknown"`, and the `"unknown"` filter
+  no longer returns them.
+
+### Changed
+
+- Weekly bars (`interval="1w"`) follow the Saudi trading week, Sunday to Thursday
+  (Saturday to Wednesday before 30 June 2013), and are dated by the week's last session.
+  They used to run Monday to Sunday, so a Sunday session was grouped with the week
+  before. This is a server-side change; bar dates in existing results move.
+
+### Docs
+
+- `companies()` docstring and README: `"unknown"` means no disclosure in the last 12
+  months and is not the same as unflagged. The filter value is case-insensitive.
+
 ## [0.19.0] — 2026-12-04
 
 ### Added

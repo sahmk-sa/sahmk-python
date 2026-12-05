@@ -995,6 +995,8 @@ class TestCompanyEndpoints:
         mock_client.companies(accumulated_losses="50_PLUS")
 
         assert "accumulated_losses=50_plus" in responses.calls[0].request.url
+        mock_client.companies(accumulated_losses="not_applicable")
+        assert "accumulated_losses=not_applicable" in responses.calls[1].request.url
         with pytest.raises(ValueError, match="accumulated_losses must be one of"):
             mock_client.companies(accumulated_losses="red")
 
