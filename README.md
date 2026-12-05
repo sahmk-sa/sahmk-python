@@ -283,7 +283,7 @@ Base URL: `https://api.sahmk.sa/api/v1`
 | `GET /analytics/ratios/{symbol}/` | Starter+ | Analytics ratios for one company |
 | `GET /analytics/compare/` | Starter+ | Analytics comparison across companies |
 | `GET /dividends/{symbol}/` | Starter+ | Dividend history and yield |
-| `GET /events/` | Pro+ | AI-generated stock events |
+| `GET /events/` | Pro+ | AI-generated stock events; `Event.source` names the official announcement (Saudi Exchange or CMA) when there is one |
 | `GET, POST /portfolios/` | Free+ | List or create portfolios |
 | `GET, PATCH, DELETE /portfolios/{id}/` | Free+ | Read, edit, or delete one portfolio |
 | `GET, POST /portfolios/{id}/transactions/` | Free+ | Ledger, or append one transaction or a batch |

@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-06
+
 ### Added
 
 - `Event.source`: the official announcement an event was built from, as
