@@ -553,12 +553,10 @@ class SahmkClient:
             limit: Optional max bars to return (backend default 500, max 2000)
             offset: Optional bars to skip from the start of the
                     chronologically ordered result (default 0)
-            adjustment: "capital" (default) or "none". "capital" is the
-                    exchange Performance Summary print, adjusted for bonus
-                    shares, splits, and rights; cash dividends are not
-                    removed. "none" is unadjusted prices: the exchange
-                    Unadjusted Prices & Volume tab up to the capture's last
-                    session, and SAHMK's end-of-day bars after it.
+            adjustment: "capital" (default) or "none". "capital" is
+                    prices adjusted for bonus shares, stock splits, and
+                    rights issues; cash dividends are not deducted. "none"
+                    is prices as traded, with no adjustment.
                     ``adjusted_close`` is the capital-adjusted close either
                     way. Daily, weekly, and monthly bars only; intraday bars
                     are as traded. A symbol whose unadjusted history is not

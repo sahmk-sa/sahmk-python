@@ -6,6 +6,14 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.1] — 2026-12-05
+
+### Docs
+
+- `historical()` docstring and `sahmk historical --adjustment` help describe `capital` and
+  `none` by what they mean: `capital` is adjusted for bonus shares, stock splits and rights
+  issues, without deducting cash dividends; `none` is prices as traded.
+
 ## [0.21.0] — 2026-12-05
 
 ### Added
@@ -18,8 +26,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - `historical()` docstring and `sahmk historical --adjustment` help now say the same thing:
   cash dividends are not removed, `adjusted_close` is the capital-adjusted close either way,
   daily/weekly/monthly only, and an unavailable symbol returns HTTP 422
-  `UNADJUSTED_UNAVAILABLE`. `"none"` is the exchange Unadjusted Prices & Volume tab up to
-  the capture's last session and SAHMK's end-of-day bars after it.
+  `UNADJUSTED_UNAVAILABLE`.
 
 ## [0.20.0] — 2026-12-05
 
@@ -56,9 +63,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `historical(..., adjustment=...)` and `sahmk historical --adjustment`. `"capital"`
-  (the default) is the exchange Performance Summary print, adjusted for bonus shares,
-  splits, and rights; cash dividends are not removed. `"none"` is the exchange
-  Unadjusted Prices & Volume tab, as printed. The bars have the same fields either way,
+  (the default) is adjusted for bonus shares, stock splits, and rights issues; cash
+  dividends are not deducted. `"none"` is prices as traded, with no adjustment. The bars have the same fields either way,
   and `adjusted_close` is the capital-adjusted close in both. Daily, weekly, and monthly
   bars only; intraday bars are as traded. A symbol whose unadjusted history is not
   available yet returns `UNADJUSTED_UNAVAILABLE` (HTTP 422).
