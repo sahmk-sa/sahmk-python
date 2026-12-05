@@ -748,6 +748,18 @@ class TestEventsModel:
         assert resp.events[0].event_type == "FINANCIAL_REPORT"
         assert resp.events[0].sentiment == "positive"
         assert resp.available_types == ["FINANCIAL_REPORT", "DIVIDEND_ANNOUNCEMENT"]
+        assert resp.events[0].source is None
+
+    def test_official_source(self):
+        url = (
+            "https://www.saudiexchange.sa/wps/portal/saudiexchange/newsandreports/"
+            "issuer-news/issuer-announcements/issuer-announcements-details/"
+            "?anId=99646&anCat=1&cs=4090&locale=ar"
+        )
+        event = Event.from_dict(
+            {"event_type": "MARKET_EXPANSION", "source": {"name": "Saudi Exchange", "url": url}}
+        )
+        assert event.source == {"name": "Saudi Exchange", "url": url}
 
     @responses.activate
     def test_client_returns_events(self, client):

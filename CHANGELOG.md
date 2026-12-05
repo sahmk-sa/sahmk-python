@@ -6,6 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Event.source`: the official announcement an event was built from, as
+  `{"name": "Saudi Exchange" | "Capital Market Authority", "url": ...}`. `None` when the
+  event has no official announcement.
+
 ## [0.21.2] — 2026-12-06
 
 ### Docs

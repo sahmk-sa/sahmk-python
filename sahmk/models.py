@@ -1058,6 +1058,10 @@ class Event(_DictAccessMixin):
     description: Optional[str] = None
     article_date: Optional[str] = None
     created_at: Optional[str] = None
+    # Official announcement the event was built from:
+    # {"name": "Saudi Exchange" | "Capital Market Authority", "url": ...}.
+    # None when the event has no official announcement.
+    source: Optional[Dict[str, Any]] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
     @classmethod
@@ -1071,6 +1075,7 @@ class Event(_DictAccessMixin):
             description=data.get("description"),
             article_date=data.get("article_date"),
             created_at=data.get("created_at"),
+            source=data.get("source"),
             raw=data,
         )
 
