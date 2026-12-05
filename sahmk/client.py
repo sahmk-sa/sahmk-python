@@ -825,8 +825,11 @@ class SahmkClient:
             Raw API response with keys such as results/count/total/limit/offset.
             Each result carries ``screening.accumulated_losses`` with ``status``
             and ``band``; Starter and above also get ``percent_of_capital``,
-            ``as_of`` and ``source``. ``"unknown"`` means no disclosure in the
-            last 12 months; it is not the same as unflagged.
+            ``as_of`` and ``source`` (``"saudi_exchange"`` or
+            ``"company_disclosure"``). Status comes from the Saudi Exchange
+            list of companies with accumulated losses and company disclosures:
+            a company not on the list is ``"not_flagged"``, and ``"unknown"``
+            means neither source covers it.
             ``"not_applicable"`` is for ETFs, closed-end funds and Sukuk.
         """
         return self._request(

@@ -116,9 +116,10 @@ print(nomu_companies["count"])
 ```
 
 ```python
-# Companies whose latest disclosure puts accumulated losses at 50% of capital or more.
+# Companies with accumulated losses at 50% of capital or more.
 # Also: "flagged", "not_flagged", "unknown", "not_applicable", "20_35", "35_50".
-# "unknown" means no disclosure in the last 12 months, not unflagged.
+# Status comes from the Saudi Exchange list of companies with accumulated losses
+# and company disclosures; "unknown" only when neither covers the company.
 # ETFs, closed-end funds and Sukuk are "not_applicable".
 flagged = client.companies(accumulated_losses="50_plus")
 for row in flagged["results"]:

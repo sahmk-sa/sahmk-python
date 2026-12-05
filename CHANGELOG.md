@@ -6,6 +6,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.2] — 2026-12-06
+
+### Docs
+
+- `companies()` docstring and README: accumulated-loss status comes from the Saudi Exchange
+  list of companies with accumulated losses and company disclosures. A company not on the
+  list is `"not_flagged"`; `"unknown"` means neither source covers it. `source` can be
+  `"saudi_exchange"` or `"company_disclosure"`.
+
 ## [0.21.1] — 2026-12-05
 
 ### Docs
