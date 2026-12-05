@@ -104,7 +104,11 @@ def _build_parser():
         choices=["capital", "none"],
         help=(
             "capital (default): exchange Performance Summary print, adjusted for bonus "
-            "shares, splits, and rights. none: exchange Unadjusted Prices & Volume tab."
+            "shares, splits, and rights; cash dividends are not removed. none: unadjusted "
+            "prices, from the exchange Unadjusted Prices & Volume tab up to the capture's "
+            "last session and SAHMK's end-of-day bars after it. adjusted_close is the "
+            "capital-adjusted close either way. 1d, 1w, and 1mo only; intraday bars are "
+            "as traded. Unavailable symbols return HTTP 422 UNADJUSTED_UNAVAILABLE."
         ),
     )
     _compact_arg(historical_parser)

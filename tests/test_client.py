@@ -515,6 +515,24 @@ class TestHistoricalEndpoint:
         assert "adjustment=none" in responses.calls[0].request.url
         assert "adjustment" not in responses.calls[1].request.url
 
+    @responses.activate
+    def test_historical_response_reports_adjustment(self, mock_client, sample_historical_response):
+        """The served series is exposed as .adjustment, and is None on older payloads."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/historical/2222/",
+            json={**sample_historical_response, "adjustment": "none"},
+            status=200,
+        )
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/historical/2222/",
+            json=sample_historical_response,
+            status=200,
+        )
+        assert mock_client.historical("2222", adjustment="none").adjustment == "none"
+        assert mock_client.historical("2222").adjustment is None
+
     def test_historical_rejects_unknown_adjustment(self, mock_client):
         with pytest.raises(ValueError, match="adjustment"):
             mock_client.historical("2222", adjustment="split")

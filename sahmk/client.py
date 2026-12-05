@@ -556,13 +556,19 @@ class SahmkClient:
             adjustment: "capital" (default) or "none". "capital" is the
                     exchange Performance Summary print, adjusted for bonus
                     shares, splits, and rights; cash dividends are not
-                    removed. "none" is the exchange Unadjusted Prices &
-                    Volume tab, as printed. ``adjusted_close`` is the
-                    capital-adjusted close either way. Daily, weekly, and
-                    monthly bars only; intraday bars are as traded.
+                    removed. "none" is unadjusted prices: the exchange
+                    Unadjusted Prices & Volume tab up to the capture's last
+                    session, and SAHMK's end-of-day bars after it.
+                    ``adjusted_close`` is the capital-adjusted close either
+                    way. Daily, weekly, and monthly bars only; intraday bars
+                    are as traded. A symbol whose unadjusted history is not
+                    available raises an API error with code
+                    ``UNADJUSTED_UNAVAILABLE`` (HTTP 422).
 
         Returns:
-            HistoricalResponse with .data list of OHLCV objects
+            HistoricalResponse with .data list of OHLCV objects.
+            ``.adjustment`` is the series served: "capital" or "none"
+            (always "none" for intraday bars).
         """
         from .models import HistoricalResponse
         params = {}

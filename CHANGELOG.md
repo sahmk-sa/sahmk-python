@@ -6,6 +6,21 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-05
+
+### Added
+
+- `HistoricalResponse.adjustment`: the series the API served, `"capital"` or `"none"`.
+  Intraday bars are always `"none"` (as traded), whatever was requested.
+
+### Docs
+
+- `historical()` docstring and `sahmk historical --adjustment` help now say the same thing:
+  cash dividends are not removed, `adjusted_close` is the capital-adjusted close either way,
+  daily/weekly/monthly only, and an unavailable symbol returns HTTP 422
+  `UNADJUSTED_UNAVAILABLE`. `"none"` is the exchange Unadjusted Prices & Volume tab up to
+  the capture's last session and SAHMK's end-of-day bars after it.
+
 ## [0.20.0] — 2026-12-05
 
 ### Added

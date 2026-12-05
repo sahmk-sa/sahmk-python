@@ -400,6 +400,8 @@ class HistoricalResponse(_DictAccessMixin):
     to_date: Optional[str] = None
     count: Optional[int] = None
     metadata: Optional[HistoricalMetadata] = None
+    # Series served: "capital" or "none". Intraday bars are always "none".
+    adjustment: Optional[str] = None
     data: List[OHLCV] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
@@ -434,6 +436,7 @@ class HistoricalResponse(_DictAccessMixin):
             from_date=d.get("from"),
             to_date=d.get("to"),
             count=d.get("count"),
+            adjustment=d.get("adjustment"),
             metadata=(
                 HistoricalMetadata.from_dict(metadata_data)
                 if isinstance(metadata_data, dict)
