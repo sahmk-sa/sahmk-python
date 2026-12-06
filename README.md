@@ -240,6 +240,29 @@ client.compare(["1120", "1180", "1010", "2222"], metrics="extended")
 Financials responses no longer include `meta`. Existing financial statement sections
 (`income_statements`, `balance_sheets`, `cash_flows`) are unchanged.
 
+Statement rows carry the full lines for the company's statement template:
+
+```python
+f = client.financials("2222", period="quarterly", history="3y")
+f.statement_template            # "general", "bank" or "insurance"
+f.currency, f.reporting_currency  # ("SAR", "SAR"); amounts are always SAR
+
+row = f.income_statements[0]
+row.total_revenue, row.cost_of_revenue, row.ebitda, row.zakat_and_income_tax, row.basic_eps
+
+bs = f.balance_sheets[0]
+bs.cash_and_cash_equivalents, bs.inventories, bs.total_current_assets, bs.long_term_debt
+
+cf = f.cash_flows[0]
+cf.capital_expenditures, cf.dividends_paid   # outflows are negative
+
+bank = client.financials("1120").income_statements[0]
+bank.net_interest_income, bank.operating_expenses, bank.credit_loss_provisions
+```
+
+A line is `None` when the company does not report it or it does not apply to the
+template. Costs and expenses are positive amounts. `metrics="core"` returns short rows.
+
 Analytics `meta` remains minimal and includes only:
 
 - `period`

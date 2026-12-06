@@ -887,6 +887,14 @@ class SahmkClient:
         """
         Get financial statements (income, balance sheet, cash flow). Starter+ plan.
 
+        Each row carries the full statement lines for the company's
+        ``statement_template`` ("general", "bank" or "insurance"): for example
+        ``cost_of_revenue``, ``ebitda``, ``total_current_assets`` and
+        ``capital_expenditures`` for a general company, or
+        ``net_interest_income`` and ``customer_deposits`` for a bank.
+        Amounts are in SAR. Costs and expenses are positive; cash flow lines
+        are signed, with outflows negative. ``metrics="core"`` returns short rows.
+
         Args:
             symbol: Stock symbol
             type: Optional statement type filter

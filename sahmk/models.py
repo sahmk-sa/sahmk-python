@@ -10,7 +10,7 @@ on the subscription plan and data availability.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields as dataclass_fields
 from typing import Any, Dict, List, Literal, Optional
 
 
@@ -765,7 +765,14 @@ class Company(_DictAccessMixin):
 
 @dataclass
 class IncomeStatement(_DictAccessMixin):
-    """A single income statement period."""
+    """A single income statement period.
+
+    Which lines are filled depends on the company's ``statement_template``
+    (see ``FinancialsResponse``): general companies have ``cost_of_revenue``,
+    ``ebitda`` and the like; banks have ``net_interest_income`` and the other
+    bank lines. A line is ``None`` when it is not reported or does not apply.
+    Costs and expenses are positive amounts. Amounts are in SAR.
+    """
 
     report_date: Optional[str] = None
     total_revenue: Optional[float] = None
@@ -773,22 +780,40 @@ class IncomeStatement(_DictAccessMixin):
     operating_income: Optional[float] = None
     net_income: Optional[float] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    statement_period: Optional[str] = None
+    fiscal_year: Optional[int] = None
+    fiscal_quarter: Optional[int] = None
+    cost_of_revenue: Optional[float] = None
+    selling_general_admin_expenses: Optional[float] = None
+    depreciation_and_amortization: Optional[float] = None
+    ebitda: Optional[float] = None
+    finance_costs: Optional[float] = None
+    income_before_zakat_and_tax: Optional[float] = None
+    zakat_and_income_tax: Optional[float] = None
+    basic_eps: Optional[float] = None
+    interest_income: Optional[float] = None
+    interest_expense: Optional[float] = None
+    net_interest_income: Optional[float] = None
+    net_fee_and_commission_income: Optional[float] = None
+    non_interest_income: Optional[float] = None
+    operating_expenses: Optional[float] = None
+    credit_loss_provisions: Optional[float] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "IncomeStatement":
-        return cls(
-            report_date=data.get("report_date"),
-            total_revenue=data.get("total_revenue"),
-            gross_profit=data.get("gross_profit"),
-            operating_income=data.get("operating_income"),
-            net_income=data.get("net_income"),
-            raw=data,
-        )
+        names = [f.name for f in dataclass_fields(cls) if f.name != "raw"]
+        return cls(raw=data, **{name: data.get(name) for name in names})
 
 
 @dataclass
 class BalanceSheet(_DictAccessMixin):
-    """A single balance sheet period."""
+    """A single balance sheet period.
+
+    Lines depend on the company's ``statement_template``. General companies
+    have current and non-current subtotals; banks have deposits, loans and
+    investments. ``total_equity`` includes non-controlling interests.
+    Amounts are in SAR.
+    """
 
     report_date: Optional[str] = None
     total_assets: Optional[float] = None
@@ -796,22 +821,49 @@ class BalanceSheet(_DictAccessMixin):
     stockholders_equity: Optional[float] = None
     total_debt: Optional[float] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    statement_period: Optional[str] = None
+    fiscal_year: Optional[int] = None
+    fiscal_quarter: Optional[int] = None
+    cash_and_cash_equivalents: Optional[float] = None
+    trade_receivables: Optional[float] = None
+    inventories: Optional[float] = None
+    total_current_assets: Optional[float] = None
+    property_plant_and_equipment: Optional[float] = None
+    intangible_assets: Optional[float] = None
+    total_non_current_assets: Optional[float] = None
+    trade_payables: Optional[float] = None
+    total_current_liabilities: Optional[float] = None
+    long_term_debt: Optional[float] = None
+    lease_liabilities: Optional[float] = None
+    end_of_service_benefits: Optional[float] = None
+    total_non_current_liabilities: Optional[float] = None
+    share_capital: Optional[float] = None
+    retained_earnings: Optional[float] = None
+    total_equity: Optional[float] = None
+    cash_and_central_bank_balances: Optional[float] = None
+    due_from_banks: Optional[float] = None
+    investments: Optional[float] = None
+    loans_and_financing_net: Optional[float] = None
+    due_to_banks: Optional[float] = None
+    customer_deposits: Optional[float] = None
+    demand_deposits: Optional[float] = None
+    time_deposits: Optional[float] = None
+    statutory_reserve: Optional[float] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "BalanceSheet":
-        return cls(
-            report_date=data.get("report_date"),
-            total_assets=data.get("total_assets"),
-            total_liabilities=data.get("total_liabilities"),
-            stockholders_equity=data.get("stockholders_equity"),
-            total_debt=data.get("total_debt"),
-            raw=data,
-        )
+        names = [f.name for f in dataclass_fields(cls) if f.name != "raw"]
+        return cls(raw=data, **{name: data.get(name) for name in names})
 
 
 @dataclass
 class CashFlow(_DictAccessMixin):
-    """A single cash flow period."""
+    """A single cash flow period.
+
+    Lines are signed: an outflow such as ``capital_expenditures`` or
+    ``dividends_paid`` is negative. ``cash_at_end_of_period`` is a balance.
+    Amounts are in SAR.
+    """
 
     report_date: Optional[str] = None
     operating_cash_flow: Optional[float] = None
@@ -819,33 +871,49 @@ class CashFlow(_DictAccessMixin):
     financing_cash_flow: Optional[float] = None
     free_cash_flow: Optional[float] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    statement_period: Optional[str] = None
+    fiscal_year: Optional[int] = None
+    fiscal_quarter: Optional[int] = None
+    change_in_working_capital: Optional[float] = None
+    zakat_and_tax_paid: Optional[float] = None
+    capital_expenditures: Optional[float] = None
+    dividends_paid: Optional[float] = None
+    net_change_in_cash: Optional[float] = None
+    cash_at_end_of_period: Optional[float] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "CashFlow":
-        return cls(
-            report_date=data.get("report_date"),
-            operating_cash_flow=data.get("operating_cash_flow"),
-            investing_cash_flow=data.get("investing_cash_flow"),
-            financing_cash_flow=data.get("financing_cash_flow"),
-            free_cash_flow=data.get("free_cash_flow"),
-            raw=data,
-        )
+        names = [f.name for f in dataclass_fields(cls) if f.name != "raw"]
+        return cls(raw=data, **{name: data.get(name) for name in names})
 
 
 @dataclass
 class FinancialsResponse(_DictAccessMixin):
-    """Response from GET /financials/{symbol}/."""
+    """Response from GET /financials/{symbol}/.
+
+    ``statement_template`` is ``"general"``, ``"bank"`` or ``"insurance"`` and
+    decides which lines each statement row carries. ``currency`` is always
+    ``"SAR"``; ``reporting_currency`` is the currency the company files in.
+    """
 
     symbol: Optional[str] = None
     income_statements: List[IncomeStatement] = field(default_factory=list)
     balance_sheets: List[BalanceSheet] = field(default_factory=list)
     cash_flows: List[CashFlow] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    statement_period: Optional[str] = None
+    statement_template: Optional[str] = None
+    currency: Optional[str] = None
+    reporting_currency: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "FinancialsResponse":
         return cls(
             symbol=data.get("symbol"),
+            statement_period=data.get("statement_period"),
+            statement_template=data.get("statement_template"),
+            currency=data.get("currency"),
+            reporting_currency=data.get("reporting_currency"),
             income_statements=[
                 IncomeStatement.from_dict(i)
                 for i in data.get("income_statements", [])

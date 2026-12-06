@@ -6,6 +6,24 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-07
+
+### Added
+
+- Full statement lines on `financials()` rows. `IncomeStatement`, `BalanceSheet` and
+  `CashFlow` gain the lines the API now returns, for example `cost_of_revenue`, `ebitda`,
+  `finance_costs`, `zakat_and_income_tax`, `basic_eps`, `cash_and_cash_equivalents`,
+  `inventories`, `total_current_assets`, `long_term_debt`, `total_equity`,
+  `capital_expenditures` and `dividends_paid`, plus the bank lines such as
+  `net_interest_income`, `customer_deposits` and `loans_and_financing_net`.
+- `FinancialsResponse.statement_template` (`"general"`, `"bank"`, `"insurance"`) says which
+  lines a company's rows carry. `currency` is always `"SAR"`; `reporting_currency` is the
+  currency the company files in.
+- Statement rows expose `statement_period`, `fiscal_year` and `fiscal_quarter`.
+
+Costs and expenses are positive amounts. Cash flow lines are signed, with outflows
+negative. A line is `None` when it is not reported or does not apply.
+
 ## [0.22.0] — 2026-12-06
 
 ### Added
