@@ -811,7 +811,8 @@ class BalanceSheet(_DictAccessMixin):
 
     Lines depend on the company's ``statement_template``. General companies
     have current and non-current subtotals; banks have deposits, loans and
-    investments. ``total_equity`` includes non-controlling interests.
+    investments. ``stockholders_equity`` is the parent shareholders' equity;
+    ``total_equity`` adds non-controlling interests.
     Amounts are in SAR.
     """
 

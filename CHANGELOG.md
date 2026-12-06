@@ -24,6 +24,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 Costs and expenses are positive amounts. Cash flow lines are signed, with outflows
 negative. A line is `None` when it is not reported or does not apply.
 
+### Changed (API values)
+
+- `stockholders_equity` is now the equity attributable to shareholders of the parent in
+  every period. For companies with a minority interest, some periods previously held total
+  equity; those values are lower now. Use `total_equity` for equity including
+  non-controlling interests.
+
 ## [0.22.0] — 2026-12-06
 
 ### Added
