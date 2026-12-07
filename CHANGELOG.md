@@ -6,6 +6,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-07
+
+First stable release. From 1.0 the public API follows semantic versioning: breaking
+changes only arrive in a new major version.
+
 ### Added
 
 - Webhooks and alerts: `webhooks`, `create_webhook`, `verify_webhook`, `delete_webhook`,
@@ -24,6 +29,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `events(importance=...)` accepts `critical`, `important` or `regular` and raises
+  `ValueError` for anything else, instead of returning an empty list.
 - PyPI classifier updated from "4 - Beta" to "5 - Production/Stable".
 - Python 3.13 is tested and listed.
 
