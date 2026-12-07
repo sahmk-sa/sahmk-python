@@ -1121,7 +1121,7 @@ class TestCompanyEndpoints:
         assert "history=3y" in request_url
         assert "metrics=core" in request_url
         assert "result=latest" in request_url
-        assert "include_partial=False" in request_url
+        assert "include_partial=false" in request_url
 
     @responses.activate
     def test_dividends(self, mock_client, sample_dividends_response):

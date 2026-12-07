@@ -74,14 +74,18 @@ class TestFilters:
     @responses.activate
     def test_events_filters(self, client):
         responses.add(responses.GET, f"{BASE}/events/", json={"events": [], "count": 0})
-        client.events(symbol="2222", limit=10, type="dividend", importance="high", offset=20)
+        client.events(symbol="2222", limit=10, type="DIVIDEND_ANNOUNCEMENT", importance="Important", offset=20)
         assert _query(responses.calls[0]) == {
             "symbol": "2222",
             "limit": "10",
-            "type": "dividend",
-            "importance": "high",
+            "type": "DIVIDEND_ANNOUNCEMENT",
+            "importance": "important",
             "offset": "20",
         }
+
+    def test_events_rejects_unknown_importance(self, client):
+        with pytest.raises(ValueError):
+            client.events(importance="high")
 
     def test_events_rejects_negative_offset(self, client):
         with pytest.raises(ValueError):
@@ -109,7 +113,7 @@ class TestFilters:
         responses.add(responses.GET, f"{BASE}/analytics/compare/", json={"results": []})
         client.ratios("1120", include_partial=True)
         client.compare(["1120", "1180"], strict=True)
-        assert _query(responses.calls[0])["include_partial"] == "True"
+        assert _query(responses.calls[0])["include_partial"] == "true"
         assert _query(responses.calls[1]) == {
             "symbols": "1120,1180",
             "metrics": "core",

@@ -247,7 +247,7 @@ client.compare(["1120", "1180", "1010", "2222"], metrics="extended")
 client.compare(["1120", "1180"], strict=True)       # drop symbols with missing ratios
 
 client.dividends("2222", limit=25)
-client.events(symbol="2222", type="dividend", limit=20, offset=20)
+client.events(symbol="2222", type="DIVIDEND_ANNOUNCEMENT", importance="important", limit=20)
 ```
 
 Statement rows carry the full lines for the company's statement template:
@@ -461,7 +461,8 @@ client.delete_webhook(hook["id"])  # also deletes the alerts that deliver to it
 ```
 
 SAHMK POSTs a verification challenge to a new webhook URL. If the URL did not answer
-with 200, the response carries a `warning`; call `verify_webhook(id)` to retry.
+with 200, the response carries a `warning`; call `verify_webhook(id)` to retry;
+it raises `SahmkError` while the endpoint still fails.
 
 ## WebSocket Streaming (Pro+)
 

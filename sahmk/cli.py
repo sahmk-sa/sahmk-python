@@ -197,11 +197,12 @@ def _build_parser():
         "--type",
         dest="event_type",
         default=None,
-        help="Filter by event type.",
+        help="Filter by event type, such as DIVIDEND_ANNOUNCEMENT.",
     )
     events_parser.add_argument(
         "--importance",
         default=None,
+        choices=["critical", "important", "regular"],
         help="Filter by importance.",
     )
     events_parser.add_argument(

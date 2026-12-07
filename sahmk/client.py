@@ -1034,7 +1034,7 @@ class SahmkClient:
             "history": history,
             "metrics": metrics,
             "result": result,
-            "include_partial": include_partial,
+            "include_partial": None if include_partial is None else ("true" if include_partial else "false"),
             "limit": None if limit is None else self._positive_int(limit, "limit"),
         }
         if period is None:
@@ -1075,7 +1075,7 @@ class SahmkClient:
                     "history": history,
                     "period": period,
                     "metrics": metrics,
-                    "include_partial": include_partial,
+                    "include_partial": None if include_partial is None else ("true" if include_partial else "false"),
                 }
             ),
         )
@@ -1161,9 +1161,10 @@ class SahmkClient:
         Args:
             symbol: Optional — filter events for a specific stock
             limit: Number of results (default: 20, max: 100)
-            type: Optional event type filter. The response's
-                  ``available_types`` lists the values.
-            importance: Optional importance filter
+            type: Optional event type, such as "DIVIDEND_ANNOUNCEMENT" or
+                  "FINANCIAL_REPORT". The response's ``available_types``
+                  lists every value.
+            importance: Optional "critical", "important" or "regular"
             offset: Optional rows to skip, for paging
 
         Returns:
@@ -1179,7 +1180,10 @@ class SahmkClient:
         if type:
             params["type"] = type
         if importance:
-            params["importance"] = importance
+            normalized_importance = str(importance).strip().lower()
+            if normalized_importance not in {"critical", "important", "regular"}:
+                raise ValueError("importance must be 'critical', 'important' or 'regular'")
+            params["importance"] = normalized_importance
         if offset is not None:
             if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
                 raise ValueError("offset must be a non-negative integer")
@@ -1519,7 +1523,12 @@ class SahmkClient:
         return self._request("POST", "/webhooks/", json_body=body)
 
     def verify_webhook(self, webhook_id: int) -> Dict[str, Any]:
-        """Retry verification for a webhook. Returns ``verified`` and ``message``."""
+        """
+        Retry verification for a webhook.
+
+        Returns ``verified`` and ``message`` when the endpoint answers 200.
+        Raises SahmkError (HTTP 400) when it still does not.
+        """
         wid = self._positive_int(webhook_id, "webhook_id")
         return self._request("POST", f"/webhooks/{wid}/verify/")
 
