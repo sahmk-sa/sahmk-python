@@ -6,6 +6,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- PyPI classifier updated from "4 - Beta" to "5 - Production/Stable".
+
 ## [0.23.0] — 2026-12-07
 
 ### Added

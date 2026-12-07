@@ -14,7 +14,7 @@ authors = [
 ]
 keywords = ["stocks", "tadawul", "market-data", "saudi-arabia", "api", "sdk", "websocket"]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
