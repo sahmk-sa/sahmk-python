@@ -2,7 +2,7 @@
 
 [![Official Source](https://img.shields.io/badge/Source-Official%20Only-0A66C2?style=for-the-badge)](https://github.com/sahmk-sa/sahmk-python)
 
-> **Official distribution:** GitHub (sahmk-sa) and PyPI only. Do not download binaries from third-party forks.
+> **Official distribution:** GitHub (`sahmk-sa/sahmk-python`) and PyPI (`sahmk`) only. Do not install from third-party forks.
 
 Official Python SDK for [Sahmk](https://sahmk.sa/developers) — Saudi market data and richer market workflows for developers.
 
@@ -21,6 +21,8 @@ Use one client for live Tadawul quotes, market-level insights, company/fundament
 - **Financials, dividends, and events** endpoints (by plan)
 - **WebSocket streaming** for quotes, depth, and trades (Pro+/entitled)
 - **Portfolios**: create, record transactions, reconcile holdings, and read P&L and performance
+- **Webhooks and alerts**: register a webhook and get price alerts by webhook, email, or WhatsApp (Pro+)
+- **Typed** responses and method signatures, with a `py.typed` marker for type checkers
 
 ## Installation
 
@@ -28,13 +30,17 @@ Use one client for live Tadawul quotes, market-level insights, company/fundament
 pip install sahmk
 ```
 
-For local development:
+Python 3.9 or newer. For local development:
 
 ```bash
 git clone https://github.com/sahmk-sa/sahmk-python.git
 cd sahmk-python
-pip install -r requirements.txt
+pip install -e ".[dev]"
+pytest
 ```
+
+Using an AI agent instead of code? See the [SAHMK MCP server](https://github.com/sahmk-sa/sahmk-mcp),
+or connect to the hosted one at `https://mcp.sahmk.sa/mcp` with nothing to install.
 
 ## Security
 
@@ -48,7 +54,7 @@ pip install -r requirements.txt
 import os
 from sahmk import SahmkClient
 
-client = SahmkClient(os.environ["SAHMK_API_KEY"])
+client = SahmkClient(os.environ["SAHMK_API_KEY"])  # also works as: with SahmkClient(...) as client:
 
 quote = client.quote("2222")
 print(f"{quote['name_en']}: {quote['price']} SAR ({quote['change_percent']}%)")
@@ -69,9 +75,8 @@ for q in client.quotes(["2222", "1120", "7010"])["quotes"]:
 - Arabic company name: `"أرامكو السعودية"`
 - English company name/alias: `"Aramco"`
 
-Symbol input always works. Name/alias input requires backend identifier-resolution support.
-For batch quotes, the SDK first tries `identifiers=...`, then automatically falls back to
-legacy `symbols=...` when connected to older backends.
+An ambiguous name raises `SahmkAmbiguousIdentifierError` with the candidates, and an
+unknown one raises `SahmkUnknownIdentifierError`.
 
 ```python
 q1 = client.quote("2222")              # classic symbol usage
@@ -88,13 +93,13 @@ if batch.unknown:
     print("Unknown:", batch.unknown)
 ```
 
-When the backend returns resolution metadata, it is exposed on typed objects:
+Resolution details are on the typed objects:
 
 ```python
 quote = client.quote("Aramco")
 print(quote.requested_identifier)      # Aramco
 print(quote.resolved_symbol)           # 2222
-print(quote.resolution.matched_by)     # alias (if provided by API)
+print(quote.resolution.matched_by)     # alias
 ```
 
 ## Company Directory / Symbol Discovery
@@ -190,12 +195,15 @@ sahmk historical 2222 --from 2026-01-01 --to 2026-01-28
 sahmk historical 2222 --from 2026-01-01 --to 2026-01-03 --interval 60min
 sahmk historical 2222 --from 2026-11-20 --to 2026-11-24 --interval 5min --limit 2000
 sahmk historical 9607 --from 2026-08-01 --to 2026-08-31 --adjustment none
+sahmk companies --search aram
+sahmk companies --accumulated-losses 50_plus --limit 20
 sahmk company 2222
 sahmk financials 2222
 sahmk ratios 2222 --history latest --period annual --metrics core
 sahmk compare 2222,1120 --metrics extended
-sahmk dividends 2222
+sahmk dividends 2222 --limit 25
 sahmk events --symbol 2222 --limit 5
+sahmk events --type dividend --limit 20 --offset 20
 sahmk depth 2222 --levels 5
 sahmk trades 2222 --limit 20
 sahmk trades 2222 --date 2026-11-22 --limit 200
@@ -213,8 +221,7 @@ sahmk quote 2222 --api-key your_api_key
 ## Typed Responses
 
 Most methods return typed objects with IDE autocomplete while preserving dict-style access.
-Analytics methods (`ratios`, `compare`) return raw API dict responses to match the
-production contract exactly.
+Analytics methods (`ratios`, `compare`) and portfolio methods return the API's JSON as plain dicts.
 
 ```python
 quote = client.quote("2222")
@@ -231,14 +238,17 @@ print(quote.raw)
 
 ```python
 client.financials("1120", history="3y", result="latest")
+client.financials("1120", period="quarterly", limit=8)
 client.ratios("1120")
+client.ratios("1120", include_partial=True)        # include the current partial year
 client.ratios("1120", history="5y", period="quarterly", metrics="extended")
 client.compare(["1120", "1180", "1010"])
 client.compare(["1120", "1180", "1010", "2222"], metrics="extended")
-```
+client.compare(["1120", "1180"], strict=True)       # drop symbols with missing ratios
 
-Financials responses no longer include `meta`. Existing financial statement sections
-(`income_statements`, `balance_sheets`, `cash_flows`) are unchanged.
+client.dividends("2222", limit=25)
+client.events(symbol="2222", type="dividend", limit=20, offset=20)
+```
 
 Statement rows carry the full lines for the company's statement template:
 
@@ -263,11 +273,7 @@ bank.net_interest_income, bank.operating_expenses, bank.credit_loss_provisions
 A line is `None` when the company does not report it or it does not apply to the
 template. Costs and expenses are positive amounts. `metrics="core"` returns short rows.
 
-Analytics `meta` remains minimal and includes only:
-
-- `period`
-- `metrics`
-- `warnings`
+Analytics responses carry a short `meta` with `period`, `metrics`, and `warnings`.
 
 ## Market Index Scoping
 
@@ -281,6 +287,14 @@ Supported values:
 summary = client.market_summary(index="NOMUC")
 print(summary.index)       # NOMU
 print(summary.is_delayed)  # True/False by entitlement
+```
+
+Quote and market methods take an optional `data_mode` of `"realtime"` or `"delayed"`.
+Leave it out to get the best your plan includes; `"realtime"` needs a plan with real-time access.
+
+```python
+client.quote("2222", data_mode="delayed")
+client.gainers(limit=5, data_mode="delayed")
 ```
 
 ## API Reference
@@ -314,6 +328,10 @@ Base URL: `https://api.sahmk.sa/api/v1`
 | `POST /portfolios/{id}/holdings/set/` | Free+ | Reconcile holdings (dry run, then apply) |
 | `GET /portfolios/{id}/holdings/summary/` | Free+ | Cash, holdings, and P&L |
 | `GET /portfolios/{id}/performance/` | Free+ | Daily equity series |
+| `GET, POST /webhooks/` | Pro+ | List or register webhooks |
+| `DELETE /webhooks/{id}/`, `POST /webhooks/{id}/verify/` | Pro+ | Delete a webhook, or retry its verification |
+| `GET, POST /alerts/` | Pro+ | List or create alerts |
+| `GET, PATCH, DELETE /alerts/{id}/` | Pro+ | Read, move, or delete one alert |
 
 All endpoints require `X-API-Key`.
 
@@ -355,8 +373,8 @@ sahmk stream-depth 2222,1120 --levels 5
 
 ## Live Trades (Pro+)
 
-Recent trade prints (REST) and a real-time tape (WebSocket). Same Pro+ plan bar as
-Best Price–style realtime — no separate trades product request.
+Recent trade prints (REST) and a real-time tape (WebSocket). Included in Pro and above;
+there is nothing extra to request.
 
 ```python
 trades = client.trades("2222", limit=20)
@@ -365,7 +383,7 @@ for event in trades.events:
     print(event.event_time, event.price, event.quantity, event.side or "-")
 ```
 
-`event.side` is optional and may be `"buy"`, `"sell"`, or `None` depending on backend availability.
+`event.side` is `"buy"`, `"sell"`, or `None` when the side is not available.
 Each print also carries `event.trade_seq`. The symbol, the Asia/Riyadh day of
 `event_time`, and `trade_seq` together identify a print.
 
@@ -422,6 +440,29 @@ The ledger is append-only by `executed_at`; a backdated entry is rejected. Only 
 latest transaction can be reversed (`reverse_portfolio_transaction`). For an atomic
 batch, use `create_portfolio_transactions(portfolio_id, transactions, batch_idempotency_key)`.
 
+## Webhooks and Alerts (Pro+)
+
+An alert fires when its condition is met during trading hours and is delivered to a
+webhook, an email address, or WhatsApp. These methods return plain dicts.
+
+```python
+hook = client.create_webhook("https://example.com/sahmk-hook", name="Production")
+secret = hook["signing_secret"]   # shown once; verifies the X-SAHMK-Signature header
+
+alert = client.create_alert("price_above", 30, symbol="2222", webhook_id=hook["id"])
+client.create_alert(
+    "price_below", 25, symbol="2222",
+    destination={"type": "email", "email": "you@example.com", "locale": "en"},
+)
+
+client.alerts()                    # active alerts; status="triggered" or "paused" for the rest
+client.delete_alert(alert["id"])
+client.delete_webhook(hook["id"])  # also deletes the alerts that deliver to it
+```
+
+SAHMK POSTs a verification challenge to a new webhook URL. If the URL did not answer
+with 200, the response carries a `warning`; call `verify_webhook(id)` to retry.
+
 ## WebSocket Streaming (Pro+)
 
 ```python
@@ -462,21 +503,20 @@ asyncio.run(
 The streaming client auto-reconnects with exponential backoff + jitter and
 resubscribes symbols after reconnect.
 
-Runtime behavior (verified with backend contract):
+Runtime behavior:
 
 - Authentication close code: `4401` (non-retryable)
 - Entitlement / plan / inactive / unverified close code: `4403` (non-retryable)
 - Invalid JSON / unknown action returns `type="error"` while socket stays open
 - Active subscriptions are per-connection; the SDK automatically resubscribes after reconnect
-- Symbol chunking uses backend `connected.limits.max_symbols_per_call` when available
+- Subscriptions are chunked by the server's `connected.limits.max_symbols_per_call` when it sends one
 
 For a production-style long-running process (logging, graceful shutdown, reconnect
 visibility, and automatic resubscribe behavior), see:
 
 - [examples/websocket_stream.py](https://github.com/sahmk-sa/sahmk-python/blob/main/examples/websocket_stream.py)
 
-Changelog: [CHANGELOG.md](https://github.com/sahmk-sa/sahmk-python/blob/main/CHANGELOG.md)  
-Roadmap: [ROADMAP.md](https://github.com/sahmk-sa/sahmk-python/blob/main/ROADMAP.md)
+Changelog: [CHANGELOG.md](https://github.com/sahmk-sa/sahmk-python/blob/main/CHANGELOG.md)
 
 ## License
 

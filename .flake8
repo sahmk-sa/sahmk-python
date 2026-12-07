@@ -13,3 +13,5 @@ exclude =
     .pytest_cache,
     htmlcov,
     tests
+per-file-ignores =
+    sahmk/cli.py: C901

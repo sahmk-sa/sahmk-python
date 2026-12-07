@@ -14,6 +14,11 @@ from dataclasses import dataclass, field, fields as dataclass_fields
 from typing import Any, Dict, List, Literal, Optional
 
 
+def _dict_or_empty(value: Any) -> Dict[str, Any]:
+    """Return value when it is a dict, otherwise an empty dict."""
+    return value if isinstance(value, dict) else {}
+
+
 class _DictAccessMixin:
     """Enables dict-style access on dataclass instances for backwards compat.
 
@@ -954,12 +959,8 @@ class RatioRow(_DictAccessMixin):
             statement_period=data.get("statement_period"),
             fiscal_year=data.get("fiscal_year"),
             fiscal_quarter=data.get("fiscal_quarter"),
-            ratios=data.get("ratios") if isinstance(data.get("ratios"), dict) else {},
-            key_metrics=(
-                data.get("key_metrics")
-                if isinstance(data.get("key_metrics"), dict)
-                else {}
-            ),
+            ratios=_dict_or_empty(data.get("ratios")),
+            key_metrics=_dict_or_empty(data.get("key_metrics")),
             raw=data,
         )
 
@@ -1013,12 +1014,8 @@ class CompareRow(_DictAccessMixin):
             market_cap=data.get("market_cap"),
             current_price=data.get("current_price"),
             coverage=data.get("coverage"),
-            ratios=data.get("ratios") if isinstance(data.get("ratios"), dict) else {},
-            key_metrics=(
-                data.get("key_metrics")
-                if isinstance(data.get("key_metrics"), dict)
-                else {}
-            ),
+            ratios=_dict_or_empty(data.get("ratios")),
+            key_metrics=_dict_or_empty(data.get("key_metrics")),
             raw=data,
         )
 
@@ -1249,8 +1246,10 @@ def _normalize_trade_side(value: Any) -> Optional[TradeSide]:
         return None
     if isinstance(value, str):
         normalized = value.strip().lower()
-        if normalized in {"buy", "sell"}:
-            return normalized
+        if normalized == "buy":
+            return "buy"
+        if normalized == "sell":
+            return "sell"
     return None
 
 

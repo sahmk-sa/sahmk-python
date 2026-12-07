@@ -41,6 +41,6 @@ def print_quote(label, quote):
 quote_by_symbol = client.quote("2222")
 print_quote("Quote by symbol", quote_by_symbol)
 
-# 2) Name/alias usage (requires backend identifier-resolution support)
+# 2) Name or alias usage
 quote_by_name = client.quote("Aramco")
 print_quote("Quote by name/alias", quote_by_name)

@@ -6,9 +6,30 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Webhooks and alerts: `webhooks`, `create_webhook`, `verify_webhook`, `delete_webhook`,
+  `alerts`, `alert`, `create_alert`, `move_alert` and `delete_alert`.
+- `data_mode` (`"realtime"` or `"delayed"`) on `quote`, `quotes`, `market_summary`,
+  `gainers`, `losers`, `volume_leaders`, `value_leaders` and `sectors`.
+- `events(type=..., importance=..., offset=...)`.
+- `dividends(limit=..., representation=...)`.
+- `financials(limit=...)`, `ratios(include_partial=...)` and `compare(strict=...)`.
+- Type hints on every `SahmkClient` method, and a `py.typed` marker so type checkers
+  use them.
+- `SahmkClient` works as a context manager and has `close()`.
+- Requests send `User-Agent: sahmk-python/<version>`.
+- CLI: `sahmk companies`, `sahmk --version`, `sahmk dividends --limit`, and
+  `sahmk events --type --importance --offset`.
+
 ### Changed
 
 - PyPI classifier updated from "4 - Beta" to "5 - Production/Stable".
+- Python 3.13 is tested and listed.
+
+### Removed
+
+- `ROADMAP.md`. This changelog is the record of what shipped.
 
 ## [0.23.0] — 2026-12-07
 
@@ -28,7 +49,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 Costs and expenses are positive amounts. Cash flow lines are signed, with outflows
 negative. A line is `None` when it is not reported or does not apply.
 
-### Changed (API values)
+### Changed
 
 - `stockholders_equity` is now the equity attributable to shareholders of the parent in
   every period. For companies with a minority interest, some periods previously held total
@@ -150,8 +171,7 @@ All of these were already in the API response and reachable through `.raw` or
   `30min`, `60min`, `1d`, `1w`, `1mo`. The CLI `--interval` accepts them plus the
   legacy aliases `30m`, `60m`, and `1m` (one month). Exported as
   `sahmk.client.HISTORICAL_INTERVALS` and `HISTORICAL_INTERVAL_ALIASES`.
-- `_request` accepts any 2xx and returns `None` for empty or 204 responses, and
-  sends JSON bodies for writes.
+- Any 2xx response is accepted. An empty or 204 response returns `None`.
 - Writes (POST, PATCH, DELETE) are retried only on 429. A write that timed out or
   got a 5xx is raised instead of being sent again. Reads keep the previous retry
   behavior.
@@ -160,14 +180,8 @@ All of these were already in the API response and reachable through `.raw` or
 
 ### Changed
 
-- Trades payloads now support optional `side` across SDK models, REST responses,
-  and WebSocket trades/snapshot messages (`"buy"`, `"sell"`, or `null`).
-- Trades docs/examples now document `side` as optional and nullable.
-
-### Tests
-
-- Added coverage for trades `side` values (`buy`, `sell`, `null`) and missing
-  side fields to keep backward compatibility with older payloads.
+- Trades carry an optional `side` (`"buy"`, `"sell"`, or `None`) on `TradeEvent`,
+  in REST responses, and in WebSocket trade and snapshot messages.
 
 ## [0.15.0] — 2026-08-04
 
@@ -209,42 +223,41 @@ All of these were already in the API response and reachable through `.raw` or
 
 ### Changed
 
-- Response model parsers now accept both legacy and current payload shapes for key endpoints:
-  - batch quotes now maps `resolution.not_found` and `resolution.ambiguous` when top-level `unknown`/`ambiguous` are absent
-  - historical now maps top-level intraday metadata fields into typed `metadata` when nested `metadata` is omitted
-  - analytics models now accept both legacy (`rows`) and current (`ratios`/`results`) list keys.
-- CLI now includes `ratios` and `compare` commands with stable selector flags (`--history`, `--period`, `--metrics`) to mirror current analytics SDK surface.
+- Typed models accept both the older and the current response shapes:
+  - batch quotes read `resolution.not_found` and `resolution.ambiguous` when top-level `unknown`/`ambiguous` are absent
+  - historical reads top-level intraday metadata fields into `metadata` when the nested object is omitted
+  - analytics models accept both `rows` and `ratios`/`results` list keys.
+- CLI adds `ratios` and `compare` commands with `--history`, `--period`, and `--metrics`.
 
 ## [0.12.0] — 2026-07-10
 
 ### Changed
 
-- `financials()` no longer exposes `include_quality` as a public query kwarg. Public financials contract now supports: `type`, `period`, `statement_period`, `history`, `metrics`, `result`, and `include_partial`.
+- `financials()` no longer accepts `include_quality`. It accepts `type`, `period`, `statement_period`, `history`, `metrics`, `result`, and `include_partial`.
 
 ## [0.11.0] — 2026-05-31
 
 ### Changed
 
-- Historical SDK + CLI contract aligned with customer-facing API updates: `historical()` and `sahmk historical` now support `30m` and `60m` intervals in addition to `1d`, `1w`, and `1m`, while keeping endpoint and parameter behavior unchanged.
-- Typed historical models now support optional response `metadata` (`interval`, `source`, `is_intraday`, `is_final`, `partial`, `latest_bar_at`) and optional intraday candle fields (`number_of_trades`, `is_final`, `partial`) without breaking existing daily/weekly/monthly payload parsing.
-- Historical docs/examples now document plan-based interval/range availability and clarify that out-of-plan requests are surfaced by the API as `403 PLAN_LIMIT` (no SDK-side hard blocking).
+- `historical()` and `sahmk historical` accept `30m` and `60m` intervals in addition to `1d`, `1w`, and `1m`.
+- Historical models add an optional `metadata` object (`interval`, `source`, `is_intraday`, `is_final`, `partial`, `latest_bar_at`) and optional intraday bar fields (`number_of_trades`, `is_final`, `partial`). Daily, weekly, and monthly responses parse as before.
+- Docs describe which intervals and ranges each plan includes. A request outside the plan returns `403 PLAN_LIMIT` from the API; the SDK does not block it first.
 
 ## [0.10.0] — 2026-05-29
 
 ### Added
 
-- Production-style WebSocket example with long-running process patterns: structured logging, graceful shutdown handling, reconnect visibility, and explicit automatic resubscribe behavior.
-- WebSocket test coverage for backend-contract close codes (`4401`, `4403`) and runtime `connected.limits` behaviors.
+- A WebSocket example for long-running processes: structured logging, graceful shutdown, reconnect visibility, and automatic resubscribe.
 
 ### Changed
 
 - WebSocket streaming now applies jitter to reconnect backoff delays to reduce synchronized reconnect spikes.
-- Subscription chunk sizing now uses backend-provided runtime limits from `type="connected"` payloads (for example, `max_symbols_per_call`) instead of fixed chunking when limits are available.
-- Streaming docs now align with backend contract semantics for close codes, per-connection subscription state, and non-disconnecting `type="error"` messages.
+- Subscriptions are sent in chunks sized by the limits the server announces in its `type="connected"` message (for example `max_symbols_per_call`), when it sends them.
+- Streaming docs cover close codes, per-connection subscription state, and `type="error"` messages that leave the socket open.
 
 ### Fixed
 
-- Streaming now treats clean server-side socket closure as a reconnectable disconnect, preserving long-running stream reliability during backend restarts/deploys.
+- A clean close from the server is now treated as a disconnect and reconnected, so a long-running stream survives a server restart.
 - Close code handling now correctly treats `4401` (authentication failure) and `4403` (entitlement/plan/account access failure) as non-retryable stream errors.
 
 ## [0.9.3] — 2026-05-03
@@ -257,7 +270,7 @@ All of these were already in the API response and reachable through `.raw` or
 
 ### Changed
 
-- Align docs/examples/tests with current API contract:
+- Docs and examples match the API responses:
   - `financials` responses do not include `meta`
   - analytics `meta` remains minimal (`period`, `metrics`, `warnings`)
 
@@ -265,10 +278,10 @@ All of these were already in the API response and reachable through `.raw` or
 
 ### Fixed
 
-- Fix analytics endpoint paths to match production API.
+- Analytics endpoint paths corrected:
 - `ratios()` now calls `GET /analytics/ratios/{symbol}/`
 - `compare()` now calls `GET /analytics/compare/`
-- Analytics SDK methods now return the production response shape as-is:
+- Analytics methods return the API response as-is:
   - ratios: `symbol`, `ratios`, `meta`
   - compare: `results`, `count`, `meta`
 
@@ -292,8 +305,7 @@ All of these were already in the API response and reachable through `.raw` or
 ### Added
 
 - New `companies()` SDK method for canonical symbol discovery via `GET /companies/`, with support for `search`, `market`, `limit`, and `offset`
-- Discovery-first README guidance and examples for symbol/name search, market filtering, and offset-based pagination before calling `quote()`/`company()`
-- Integration coverage for live company directory response shape
+- README examples for symbol and name search, market filtering, and offset-based pagination before calling `quote()`/`company()`
 
 ### Changed
 
@@ -308,19 +320,15 @@ All of these were already in the API response and reachable through `.raw` or
 
 ### Added
 
-- Identifier-resolution support for quote endpoints in the SDK: `quote()` and `quotes()` now accept symbols, Arabic names, English names, and aliases when backend resolution is enabled
+- `quote()` and `quotes()` accept symbols, Arabic names, English names, and aliases
 - New typed resolution metadata: `IdentifierResolution`, `Quote.requested_identifier`, `Quote.resolved_symbol`, `Quote.resolution`, plus batch-level `resolved`, `ambiguous`, and `unknown`
 - New resolution-focused exceptions: `SahmkIdentifierResolutionError`, `SahmkAmbiguousIdentifierError`, and `SahmkUnknownIdentifierError`
 
 ### Changed
 
-- `quotes()` now prefers the new `identifiers` backend parameter and transparently falls back to legacy `symbols` for older backends
-- Resolution-related exceptions now preserve backend-provided `status_code` and `error_code` semantics
+- `quotes()` sends the `identifiers` parameter and falls back to `symbols` when the API rejects it
+- Resolution exceptions keep the API's `status_code` and `error_code`
 - Quote docs and examples now explicitly show both classic symbol usage and identifier-based usage
-
-### Fixed
-
-- Improved backward compatibility during backend rollout by adding automatic quotes parameter fallback instead of requiring immediate backend parity
 
 ## [0.6.2] — 2026-04-12
 
@@ -332,8 +340,7 @@ All of these were already in the API response and reachable through `.raw` or
 
 ### Changed
 
-- Market method docs/examples updated to reflect index scoping and delayed-vs-realtime response metadata
-- Test coverage expanded for index query propagation, alias normalization, and invalid-index failures
+- Market method docs and examples cover index scoping and the `is_delayed` flag
 
 ## [0.6.1] — 2026-04-02
 
@@ -342,9 +349,7 @@ All of these were already in the API response and reachable through `.raw` or
 - **CLI `--compact` flag** now works in both positions: `sahmk --compact quote 2222` and `sahmk quote 2222 --compact` (previously only the first form worked)
 - **Non-JSON 200 responses** (e.g. proxy HTML errors) are now wrapped in `SahmkError` instead of raising a raw `ValueError`
 - **`on_reconnect` docstring** corrected — it fires before a reconnect attempt (after backoff delay), not after a successful reconnection
-- **Test fixtures** aligned with real API response shapes (market summary, company, financials, dividends, events)
 - **`quotes([])` guard** — calling `quotes()` with an empty list now raises `ValueError` immediately instead of sending an invalid request
-- **Redundant 429** removed from internal `_RETRIABLE_STATUS_CODES` (429 is handled by its own dedicated branch)
 
 ### Changed
 
@@ -378,7 +383,7 @@ All of these were already in the API response and reachable through `.raw` or
 ### Changed
 
 - All client methods (`quote()`, `quotes()`, `historical()`, `market_summary()`, `gainers()`, `losers()`, `volume_leaders()`, `value_leaders()`, `sectors()`, `company()`, `financials()`, `dividends()`, `events()`) now return typed model instances instead of plain dicts
-- CLI `_print_json()` now handles model objects by serializing their `.raw` dict
+- CLI output is unchanged: commands print the API's JSON
 
 ## [0.4.0] — 2026-04-02
 
@@ -417,7 +422,6 @@ All of these were already in the API response and reachable through `.raw` or
 
 - WebSocket `stream()` method now accepts additional keyword arguments for reconnect configuration; all new parameters are optional and backwards-compatible
 - Auth errors (`SahmkError`) during streaming are raised immediately and never retried
-- Internal streaming logic refactored into `_stream_connection()` for cleaner separation of connection lifecycle and reconnect orchestration
 
 ### Fixed
 
@@ -444,5 +448,5 @@ All of these were already in the API response and reachable through `.raw` or
 
 - Core REST client for all SAHMK API endpoints (quotes, market, company, historical, financials, dividends, events)
 - WebSocket streaming support (Pro+ plan)
-- PyPI package publishing
+- Published on PyPI as `sahmk`
 - MIT license

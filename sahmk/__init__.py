@@ -1,3 +1,4 @@
+from ._version import __version__
 from .client import (
     SahmkClient,
     SahmkError,
@@ -46,8 +47,8 @@ from .models import (
     TradesResponse,
 )
 
-__version__ = "0.23.0"
 __all__ = [
+    "__version__",
     "SahmkClient",
     "SahmkError",
     "SahmkRateLimitError",

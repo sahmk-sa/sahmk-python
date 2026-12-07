@@ -1,21 +1,23 @@
 [build-system]
-requires = ["setuptools>=68,<77", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "sahmk"
-version = "0.23.0"
-description = "Official Python SDK for Sahmk — Saudi market data and richer market workflows for developers."
+dynamic = ["version"]
+description = "Official Python SDK and CLI for the SAHMK Developer API: Saudi market quotes, history, financials, streaming, and portfolios."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
   { name = "Sahmk", email = "developer@sahmk.sa" }
 ]
-keywords = ["stocks", "tadawul", "market-data", "saudi-arabia", "api", "sdk", "websocket"]
+keywords = ["sahmk", "stocks", "tadawul", "tasi", "nomu", "market-data", "saudi-arabia", "api", "sdk", "websocket"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
+  "Intended Audience :: Financial and Insurance Industry",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
@@ -23,8 +25,10 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Office/Business :: Financial",
-  "Topic :: Software Development :: Libraries :: Python Modules"
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed"
 ]
 dependencies = [
   "requests>=2.28.0",
@@ -38,10 +42,17 @@ sahmk = "sahmk.cli:main"
 Homepage = "https://github.com/sahmk-sa/sahmk-python"
 Documentation = "https://sahmk.sa/developers/docs"
 Repository = "https://github.com/sahmk-sa/sahmk-python"
+Changelog = "https://github.com/sahmk-sa/sahmk-python/blob/main/CHANGELOG.md"
 Issues = "https://github.com/sahmk-sa/sahmk-python/issues"
 
 [tool.setuptools]
 include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "sahmk._version.__version__" }
+
+[tool.setuptools.package-data]
+sahmk = ["py.typed"]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -54,7 +65,9 @@ dev = [
   "pytest-asyncio>=0.21.0",
   "responses>=0.23.0",
   "flake8>=6.0",
-  "black>=23.0"
+  "black>=23.0",
+  "mypy>=1.8",
+  "types-requests"
 ]
 
 [tool.pytest.ini_options]
@@ -64,6 +77,14 @@ python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.black]
+line-length = 120
+target-version = ["py39"]
+
+[tool.mypy]
+files = ["sahmk"]
 
 [tool.coverage.run]
 source = ["sahmk"]

@@ -5,13 +5,37 @@ A lightweight wrapper for the SAHMK Developer API.
 https://sahmk.sa/developers/docs
 """
 
+from __future__ import annotations
+
 import json
 import logging
 import random
 import re
 import time
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, Optional, Sequence, Union
 
 import requests
+
+from ._version import __version__
+
+if TYPE_CHECKING:
+    from .models import (
+        BatchQuotesResponse,
+        Company,
+        DividendsResponse,
+        EventsResponse,
+        FinancialsResponse,
+        HistoricalResponse,
+        MarketDepth,
+        MarketMoversResponse,
+        MarketSummary,
+        Quote,
+        SectorsResponse,
+        TradeEvent,
+        TradesResponse,
+    )
+
+USER_AGENT = f"sahmk-python/{__version__}"
 
 BASE_URL = "https://api.sahmk.sa/api/v1"
 WS_URL = "wss://api.sahmk.sa/ws/v1/stocks/"
@@ -178,13 +202,13 @@ class SahmkClient:
 
     def __init__(
         self,
-        api_key,
-        base_url=None,
-        timeout=30,
-        retries=3,
-        backoff_factor=0.5,
-        retry_on_timeout=True,
-    ):
+        api_key: str,
+        base_url: Optional[str] = None,
+        timeout: float = 30,
+        retries: int = 3,
+        backoff_factor: float = 0.5,
+        retry_on_timeout: bool = True,
+    ) -> None:
         """
         Initialize the client.
 
@@ -206,9 +230,25 @@ class SahmkClient:
         self.backoff_factor = backoff_factor
         self.retry_on_timeout = retry_on_timeout
         self.session = requests.Session()
-        self.session.headers.update({"X-API-Key": api_key})
+        self.session.headers.update({"X-API-Key": api_key, "User-Agent": USER_AGENT})
 
-    def _request(self, method, endpoint, params=None, json_body=None):
+    def close(self) -> None:
+        """Close the underlying HTTP session."""
+        self.session.close()
+
+    def __enter__(self) -> "SahmkClient":
+        return self
+
+    def __exit__(self, *exc_info: Any) -> None:
+        self.close()
+
+    def _request(
+        self,
+        method: str,
+        endpoint: str,
+        params: Optional[Dict[str, Any]] = None,
+        json_body: Optional[Any] = None,
+    ) -> Any:
         """Make an API request with automatic retries for transient failures.
 
         Reads (GET) retry on 429, 5xx, and timeouts. Writes retry only on 429,
@@ -217,9 +257,9 @@ class SahmkClient:
         caller instead of being sent again.
         """
         url = f"{self.base_url}{endpoint}"
-        last_exc = None
+        last_exc: Optional[Exception] = None
         is_read = str(method).upper() == "GET"
-        request_kwargs = {"params": params, "timeout": self.timeout}
+        request_kwargs: Dict[str, Any] = {"params": params, "timeout": self.timeout}
         if json_body is not None:
             request_kwargs["json"] = json_body
 
@@ -279,7 +319,7 @@ class SahmkClient:
                     response=response,
                 )
 
-        raise last_exc  # pragma: no cover
+        raise last_exc or SahmkError("Request failed")  # pragma: no cover
 
     def _backoff(self, attempt):
         """Sleep for exponential backoff duration."""
@@ -406,7 +446,18 @@ class SahmkClient:
             )
         return normalized
 
-    def _market_params(self, limit=None, index=None):
+    @staticmethod
+    def _with_data_mode(params, data_mode):
+        """Add a validated data_mode to params. Returns None when empty."""
+        params = dict(params or {})
+        if data_mode is not None:
+            value = str(data_mode).strip().lower()
+            if value not in ("realtime", "delayed"):
+                raise ValueError('data_mode must be "realtime" or "delayed"')
+            params["data_mode"] = value
+        return params or None
+
+    def _market_params(self, limit=None, index=None, data_mode=None):
         """Build validated query params for market endpoints."""
         params = {}
         if limit is not None:
@@ -414,7 +465,7 @@ class SahmkClient:
         normalized_index = self._normalize_market_index(index)
         if normalized_index is not None:
             params["index"] = normalized_index
-        return params or None
+        return self._with_data_mode(params, data_mode)
 
     @staticmethod
     def _validate_limit_offset(limit, offset):
@@ -458,24 +509,31 @@ class SahmkClient:
     # Quotes
     # -------------------------------------------------------------------------
 
-    def quote(self, identifier):
+    def quote(self, identifier: str, data_mode: Optional[str] = None) -> Quote:
         """
         Get a stock quote by symbol or resolvable identifier.
 
         Args:
             identifier: Stock symbol, Arabic name, English name, or alias
                         (e.g., "2222", "أرامكو السعودية", "Aramco")
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes. "realtime" needs a plan with
+                       real-time access.
 
         Returns:
             Quote object (supports dict-style access via [] for backwards compat)
         """
         from .models import Quote
-        data = self._request("GET", f"/quote/{identifier}/")
+        data = self._request(
+            "GET",
+            f"/quote/{identifier}/",
+            params=self._with_data_mode(None, data_mode),
+        )
         return Quote.from_dict(data)
 
     @staticmethod
     def _is_legacy_quotes_param_error(exc):
-        """Detect old-backend validation errors when identifiers param is unknown."""
+        """True when the API rejected the `identifiers` parameter itself."""
         if not isinstance(exc, SahmkError) or exc.status_code != 400:
             return False
         if exc.error_code in {
@@ -487,13 +545,13 @@ class SahmkClient:
             return True
         return "symbols" in str(exc).lower()
 
-    def quotes(self, identifiers):
+    def quotes(self, identifiers: Union[str, Sequence[str]], data_mode: Optional[str] = None) -> BatchQuotesResponse:
         """
         Get batch quotes for multiple stocks (Starter+ plan).
 
         Args:
-            identifiers: List of symbols/names/aliases (up to 50). Existing
-                         symbol-only usage remains fully supported.
+            identifiers: List of symbols/names/aliases (up to 50).
+            data_mode: Optional "realtime" or "delayed" (see quote()).
 
         Returns:
             BatchQuotesResponse with .quotes list and .count
@@ -507,18 +565,21 @@ class SahmkClient:
             raise SahmkError("Maximum 50 symbols per batch request")
         joined = ",".join(str(identifier) for identifier in identifiers)
 
-        # Prefer the new backend contract first. If the backend is older and
-        # rejects `identifiers`, transparently fall back to `symbols`.
+        # Send `identifiers`; fall back to `symbols` if the API rejects it.
         try:
             data = self._request(
                 "GET",
                 "/quotes/",
-                params={"identifiers": joined},
+                params=self._with_data_mode({"identifiers": joined}, data_mode),
             )
         except SahmkError as exc:
             if not self._is_legacy_quotes_param_error(exc):
                 raise
-            data = self._request("GET", "/quotes/", params={"symbols": joined})
+            data = self._request(
+                "GET",
+                "/quotes/",
+                params=self._with_data_mode({"symbols": joined}, data_mode),
+            )
         return BatchQuotesResponse.from_dict(data)
 
     # -------------------------------------------------------------------------
@@ -527,14 +588,14 @@ class SahmkClient:
 
     def historical(
         self,
-        symbol,
-        from_date=None,
-        to_date=None,
-        interval=None,
-        limit=None,
-        offset=None,
-        adjustment=None,
-    ):
+        symbol: str,
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        interval: Optional[str] = None,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None,
+        adjustment: Optional[str] = None,
+    ) -> HistoricalResponse:
         """
         Get historical OHLCV data (Starter+ plan).
 
@@ -550,7 +611,7 @@ class SahmkClient:
                       "60m", and "1m" are still accepted; "1m" means one
                       month, not one minute. Intraday intervals and date
                       windows depend on your plan.
-            limit: Optional max bars to return (backend default 500, max 2000)
+            limit: Optional max bars to return (default 500, max 2000)
             offset: Optional bars to skip from the start of the
                     chronologically ordered result (default 0)
             adjustment: "capital" (default) or "none". "capital" is
@@ -569,7 +630,7 @@ class SahmkClient:
             (always "none" for intraday bars).
         """
         from .models import HistoricalResponse
-        params = {}
+        params: Dict[str, Any] = {}
         if from_date:
             params["from"] = from_date
         if to_date:
@@ -593,13 +654,15 @@ class SahmkClient:
     # Market
     # -------------------------------------------------------------------------
 
-    def market_summary(self, index=None):
+    def market_summary(self, index: Optional[str] = None, data_mode: Optional[str] = None) -> MarketSummary:
         """
         Get market overview (TASI index, change, volume, market_mood).
 
         Args:
             index: Optional market index ("TASI" or "NOMU"). "NOMUC" alias
                    is accepted and normalized to "NOMU".
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes.
 
         Returns:
             MarketSummary object
@@ -608,11 +671,16 @@ class SahmkClient:
         data = self._request(
             "GET",
             "/market/summary/",
-            params=self._market_params(index=index),
+            params=self._market_params(index=index, data_mode=data_mode),
         )
         return MarketSummary.from_dict(data)
 
-    def gainers(self, limit=None, index=None):
+    def gainers(
+        self,
+        limit: Optional[int] = None,
+        index: Optional[str] = None,
+        data_mode: Optional[str] = None,
+    ) -> MarketMoversResponse:
         """
         Get top gaining stocks.
 
@@ -620,6 +688,8 @@ class SahmkClient:
             limit: Number of results (default: 10, max: 50)
             index: Optional market index ("TASI" or "NOMU"). "NOMUC" alias
                    is accepted and normalized to "NOMU".
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes.
 
         Returns:
             MarketMoversResponse with .stocks list
@@ -628,11 +698,16 @@ class SahmkClient:
         data = self._request(
             "GET",
             "/market/gainers/",
-            params=self._market_params(limit=limit, index=index),
+            params=self._market_params(limit=limit, index=index, data_mode=data_mode),
         )
         return MarketMoversResponse.from_dict(data, list_key="gainers")
 
-    def losers(self, limit=None, index=None):
+    def losers(
+        self,
+        limit: Optional[int] = None,
+        index: Optional[str] = None,
+        data_mode: Optional[str] = None,
+    ) -> MarketMoversResponse:
         """
         Get top losing stocks.
 
@@ -640,6 +715,8 @@ class SahmkClient:
             limit: Number of results (default: 10, max: 50)
             index: Optional market index ("TASI" or "NOMU"). "NOMUC" alias
                    is accepted and normalized to "NOMU".
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes.
 
         Returns:
             MarketMoversResponse with .stocks list
@@ -648,11 +725,16 @@ class SahmkClient:
         data = self._request(
             "GET",
             "/market/losers/",
-            params=self._market_params(limit=limit, index=index),
+            params=self._market_params(limit=limit, index=index, data_mode=data_mode),
         )
         return MarketMoversResponse.from_dict(data, list_key="losers")
 
-    def volume_leaders(self, limit=None, index=None):
+    def volume_leaders(
+        self,
+        limit: Optional[int] = None,
+        index: Optional[str] = None,
+        data_mode: Optional[str] = None,
+    ) -> MarketMoversResponse:
         """
         Get stocks with highest trading volume.
 
@@ -660,6 +742,8 @@ class SahmkClient:
             limit: Number of results (default: 10, max: 50)
             index: Optional market index ("TASI" or "NOMU"). "NOMUC" alias
                    is accepted and normalized to "NOMU".
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes.
 
         Returns:
             MarketMoversResponse with .stocks list
@@ -668,11 +752,16 @@ class SahmkClient:
         data = self._request(
             "GET",
             "/market/volume/",
-            params=self._market_params(limit=limit, index=index),
+            params=self._market_params(limit=limit, index=index, data_mode=data_mode),
         )
         return MarketMoversResponse.from_dict(data, list_key="stocks")
 
-    def value_leaders(self, limit=None, index=None):
+    def value_leaders(
+        self,
+        limit: Optional[int] = None,
+        index: Optional[str] = None,
+        data_mode: Optional[str] = None,
+    ) -> MarketMoversResponse:
         """
         Get stocks with highest trading value (SAR).
 
@@ -680,6 +769,8 @@ class SahmkClient:
             limit: Number of results (default: 10, max: 50)
             index: Optional market index ("TASI" or "NOMU"). "NOMUC" alias
                    is accepted and normalized to "NOMU".
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes.
 
         Returns:
             MarketMoversResponse with .stocks list
@@ -688,17 +779,19 @@ class SahmkClient:
         data = self._request(
             "GET",
             "/market/value/",
-            params=self._market_params(limit=limit, index=index),
+            params=self._market_params(limit=limit, index=index, data_mode=data_mode),
         )
         return MarketMoversResponse.from_dict(data, list_key="stocks")
 
-    def sectors(self, index=None):
+    def sectors(self, index: Optional[str] = None, data_mode: Optional[str] = None) -> SectorsResponse:
         """
         Get sector performance.
 
         Args:
             index: Optional market index ("TASI" or "NOMU"). "NOMUC" alias
                    is accepted and normalized to "NOMU".
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes.
 
         Returns:
             SectorsResponse with .sectors list
@@ -707,18 +800,18 @@ class SahmkClient:
         data = self._request(
             "GET",
             "/market/sectors/",
-            params=self._market_params(index=index),
+            params=self._market_params(index=index, data_mode=data_mode),
         )
         return SectorsResponse.from_dict(data)
 
-    def depth(self, symbol, levels=None):
+    def depth(self, symbol: str, levels: Optional[int] = None) -> MarketDepth:
         """
         Get market depth (order book) for a symbol.
 
         Args:
             symbol: Stock symbol (e.g., "2222")
             levels: Optional number of book levels to request (1-20).
-                    Backend default is 5; entitlement may cap below the request.
+                    Default is 5; your entitlement may cap below the request.
 
         Returns:
             MarketDepth object with bids/asks ladders and book metrics
@@ -735,7 +828,14 @@ class SahmkClient:
         )
         return MarketDepth.from_dict(data)
 
-    def trades(self, symbol, limit=None, date=None, after_seq=None, cursor=None):
+    def trades(
+        self,
+        symbol: str,
+        limit: Optional[int] = None,
+        date: Optional[str] = None,
+        after_seq: Optional[int] = None,
+        cursor: Optional[str] = None,
+    ) -> TradesResponse:
         """
         Get live trade prints for a symbol (Pro+).
 
@@ -747,7 +847,7 @@ class SahmkClient:
 
         Args:
             symbol: Stock symbol (e.g., "2222")
-            limit: Optional page size (1-200). Backend default is 50.
+            limit: Optional page size (1-200). Default is 50.
             date: Optional session date "YYYY-MM-DD" (Asia/Riyadh).
             after_seq: Optional integer; only prints with a greater
                        ``trade_seq``. Requires ``date``. This is a filter,
@@ -771,7 +871,13 @@ class SahmkClient:
         )
         return TradesResponse.from_dict(data)
 
-    def iter_trades(self, symbol, date, limit=_TRADES_LIMIT_MAX, max_pages=None):
+    def iter_trades(
+        self,
+        symbol: str,
+        date: str,
+        limit: int = _TRADES_LIMIT_MAX,
+        max_pages: Optional[int] = None,
+    ) -> Iterator[TradeEvent]:
         """
         Yield every trade print for one Asia/Riyadh session, page by page.
 
@@ -807,7 +913,14 @@ class SahmkClient:
     # Company Data
     # -------------------------------------------------------------------------
 
-    def companies(self, search=None, market=None, limit=100, offset=0, accumulated_losses=None):
+    def companies(
+        self,
+        search: Optional[str] = None,
+        market: Optional[str] = None,
+        limit: int = 100,
+        offset: int = 0,
+        accumulated_losses: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         Discover listed companies/symbols for quote/company workflows.
 
@@ -844,7 +957,7 @@ class SahmkClient:
             ),
         )
 
-    def company(self, symbol):
+    def company(self, symbol: str) -> Company:
         """
         Get company info. Response varies by plan:
         Free (basic), Starter (fundamentals), Pro (technicals, valuation, analysts).
@@ -875,15 +988,16 @@ class SahmkClient:
 
     def financials(
         self,
-        symbol,
-        type=None,
-        period=None,
-        statement_period=None,
-        history=None,
-        metrics=None,
-        result=None,
-        include_partial=None,
-    ):
+        symbol: str,
+        type: Optional[str] = None,
+        period: Optional[str] = None,
+        statement_period: Optional[str] = None,
+        history: Optional[str] = None,
+        metrics: Optional[str] = None,
+        result: Optional[str] = None,
+        include_partial: Optional[bool] = None,
+        limit: Optional[int] = None,
+    ) -> FinancialsResponse:
         """
         Get financial statements (income, balance sheet, cash flow). Starter+ plan.
 
@@ -897,14 +1011,16 @@ class SahmkClient:
 
         Args:
             symbol: Stock symbol
-            type: Optional statement type filter
-            period: Optional period filter. If passed with statement_period,
-                    this value takes precedence.
-            statement_period: Optional statement period (ignored when period set)
-            history: Optional history selector (e.g. latest, 3y, 5y)
-            metrics: Optional metrics set selector
-            result: Optional result shape selector
-            include_partial: Optional partial-period records toggle
+            type: "all" (default), "income", "balance" or "cashflow"
+            period: "annual" (default), "quarterly" or "auto". "auto" picks
+                    quarterly while the latest fiscal year is incomplete.
+                    If passed with statement_period, this value wins.
+            statement_period: Older name for period (ignored when period is set)
+            history: "1y", "3y", "5y", "10y" or "max"
+            metrics: "core" for short rows, "extended" for the full lines
+            result: "series" (default) or "latest"
+            include_partial: True to include incomplete annual rows
+            limit: Periods per statement (default 4, max 20)
 
         Returns:
             FinancialsResponse object
@@ -917,6 +1033,7 @@ class SahmkClient:
             "metrics": metrics,
             "result": result,
             "include_partial": include_partial,
+            "limit": None if limit is None else self._positive_int(limit, "limit"),
         }
         if period is None:
             params["statement_period"] = statement_period
@@ -927,9 +1044,23 @@ class SahmkClient:
         )
         return FinancialsResponse.from_dict(data)
 
-    def ratios(self, symbol, history="latest", period="annual", metrics="core"):
+    def ratios(
+        self,
+        symbol: str,
+        history: Optional[str] = "latest",
+        period: Optional[str] = "annual",
+        metrics: Optional[str] = "core",
+        include_partial: Optional[bool] = None,
+    ) -> Dict[str, Any]:
         """
-        Get analytics ratios for a symbol.
+        Get financial ratios for a symbol. Starter+ plan.
+
+        Args:
+            symbol: Stock symbol
+            history: "latest" (default), "3y", "5y", "10y" or "max"
+            period: "annual" (default) or "quarterly"
+            metrics: "core" (default) or "extended"
+            include_partial: True to include the current partial year
 
         Returns:
             Raw API response dict
@@ -942,17 +1073,24 @@ class SahmkClient:
                     "history": history,
                     "period": period,
                     "metrics": metrics,
+                    "include_partial": include_partial,
                 }
             ),
         )
 
-    def compare(self, symbols, metrics="core"):
+    def compare(
+        self,
+        symbols: Union[str, Sequence[str]],
+        metrics: Optional[str] = "core",
+        strict: Optional[bool] = None,
+    ) -> Dict[str, Any]:
         """
-        Compare analytics across multiple symbols.
+        Compare the latest annual ratios across symbols. Starter+ plan.
 
         Args:
             symbols: List of symbols or comma-separated symbol string.
-            metrics: Optional metrics set selector.
+            metrics: "core" (default) or "extended"
+            strict: True to drop symbols with missing ratios
 
         Returns:
             Raw API response dict
@@ -965,42 +1103,83 @@ class SahmkClient:
                 {
                     "symbols": joined_symbols,
                     "metrics": metrics,
+                    "strict": None if strict is None else ("true" if strict else "false"),
                 }
             ),
         )
 
-    def dividends(self, symbol):
+    def dividends(
+        self,
+        symbol: str,
+        limit: Optional[int] = None,
+        representation: Optional[str] = None,
+    ) -> DividendsResponse:
         """
         Get dividend history and yield. Starter+ plan.
+
+        Args:
+            symbol: Stock symbol
+            limit: History rows to return (default 10, max 50)
+            representation: "legacy" (default) or "clean". "clean" drops
+                            period, fiscal_year and value_percent from rows.
 
         Returns:
             DividendsResponse object
         """
         from .models import DividendsResponse
-        data = self._request("GET", f"/dividends/{symbol}/")
+        if representation is not None and representation not in ("legacy", "clean"):
+            raise ValueError('representation must be "legacy" or "clean"')
+        params = {
+            "limit": None if limit is None else self._positive_int(limit, "limit"),
+            "representation": representation,
+        }
+        data = self._request(
+            "GET",
+            f"/dividends/{symbol}/",
+            params=self._clean_params(params),
+        )
         return DividendsResponse.from_dict(data)
 
     # -------------------------------------------------------------------------
     # Events
     # -------------------------------------------------------------------------
 
-    def events(self, symbol=None, limit=None):
+    def events(
+        self,
+        symbol: Optional[str] = None,
+        limit: Optional[int] = None,
+        type: Optional[str] = None,
+        importance: Optional[str] = None,
+        offset: Optional[int] = None,
+    ) -> EventsResponse:
         """
         Get AI-generated stock event summaries (Pro+ plan).
 
         Args:
             symbol: Optional — filter events for a specific stock
-            limit: Number of results (default: 20)
+            limit: Number of results (default: 20, max: 100)
+            type: Optional event type filter. The response's
+                  ``available_types`` lists the values.
+            importance: Optional importance filter
+            offset: Optional rows to skip, for paging
 
         Returns:
             EventsResponse with .events list
         """
         from .models import EventsResponse
-        params = {}
+        params: Dict[str, Any] = {}
         if symbol:
             params["symbol"] = symbol
         if limit is not None:
             params["limit"] = limit
+        if type:
+            params["type"] = type
+        if importance:
+            params["importance"] = importance
+        if offset is not None:
+            if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+                raise ValueError("offset must be a non-negative integer")
+            params["offset"] = offset
         data = self._request("GET", "/events/", params=params or None)
         return EventsResponse.from_dict(data)
 
@@ -1028,7 +1207,7 @@ class SahmkClient:
     def _drop_none(fields):
         return {key: value for key, value in fields.items() if value is not None}
 
-    def portfolios(self, workspace_id=None):
+    def portfolios(self, workspace_id: Optional[int] = None) -> Dict[str, Any]:
         """
         List your portfolios, most recently updated first.
 
@@ -1043,12 +1222,18 @@ class SahmkClient:
             params = {"workspace_id": self._positive_int(workspace_id, "workspace_id")}
         return self._request("GET", "/portfolios/", params=params)
 
-    def portfolio(self, portfolio_id):
+    def portfolio(self, portfolio_id: int) -> Dict[str, Any]:
         """Get one portfolio by id."""
         pid = self._positive_int(portfolio_id, "portfolio_id")
         return self._request("GET", f"/portfolios/{pid}/")
 
-    def create_portfolio(self, name, description=None, workspace=None, metadata=None):
+    def create_portfolio(
+        self,
+        name: str,
+        description: Optional[str] = None,
+        workspace: Optional[int] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         """
         Create a portfolio. Names must be unique per developer.
 
@@ -1075,8 +1260,13 @@ class SahmkClient:
         return self._request("POST", "/portfolios/", json_body=body)
 
     def update_portfolio(
-        self, portfolio_id, name=None, description=None, workspace=None, metadata=None
-    ):
+        self,
+        portfolio_id: int,
+        name: Optional[str] = None,
+        description: Optional[str] = None,
+        workspace: Optional[int] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         """Rename or edit one portfolio. Only the fields you pass are changed."""
         pid = self._positive_int(portfolio_id, "portfolio_id")
         body = self._drop_none(
@@ -1091,12 +1281,12 @@ class SahmkClient:
             raise ValueError("Pass at least one field to update")
         return self._request("PATCH", f"/portfolios/{pid}/", json_body=body)
 
-    def delete_portfolio(self, portfolio_id):
+    def delete_portfolio(self, portfolio_id: int) -> Any:
         """Delete one portfolio and its transactions. Returns None."""
         pid = self._positive_int(portfolio_id, "portfolio_id")
         return self._request("DELETE", f"/portfolios/{pid}/")
 
-    def portfolio_transactions(self, portfolio_id):
+    def portfolio_transactions(self, portfolio_id: int) -> Dict[str, Any]:
         """
         List a portfolio's full ledger, newest first.
 
@@ -1108,18 +1298,18 @@ class SahmkClient:
 
     def create_portfolio_transaction(
         self,
-        portfolio_id,
-        transaction_type,
-        amount_sar,
-        symbol=None,
-        quantity=None,
-        unit_price_sar=None,
-        fee_sar=None,
-        executed_at=None,
-        notes=None,
-        metadata=None,
-        idempotency_key=None,
-    ):
+        portfolio_id: int,
+        transaction_type: str,
+        amount_sar: Any,
+        symbol: Optional[str] = None,
+        quantity: Any = None,
+        unit_price_sar: Any = None,
+        fee_sar: Any = None,
+        executed_at: Optional[str] = None,
+        notes: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         Append one transaction to a portfolio ledger.
 
@@ -1169,8 +1359,11 @@ class SahmkClient:
         )
 
     def create_portfolio_transactions(
-        self, portfolio_id, transactions, batch_idempotency_key
-    ):
+        self,
+        portfolio_id: int,
+        transactions: Sequence[Dict[str, Any]],
+        batch_idempotency_key: str,
+    ) -> Dict[str, Any]:
         """
         Append several transactions as one atomic batch.
 
@@ -1196,8 +1389,12 @@ class SahmkClient:
         )
 
     def reverse_portfolio_transaction(
-        self, portfolio_id, transaction_id, notes=None, metadata=None
-    ):
+        self,
+        portfolio_id: int,
+        transaction_id: int,
+        notes: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         """
         Reverse a transaction. Only the portfolio's latest transaction can be
         reversed.
@@ -1214,18 +1411,18 @@ class SahmkClient:
             json_body=body,
         )
 
-    def portfolio_summary(self, portfolio_id):
+    def portfolio_summary(self, portfolio_id: int) -> Dict[str, Any]:
         """Get cash, holdings, and P&L for one portfolio."""
         pid = self._positive_int(portfolio_id, "portfolio_id")
         return self._request("GET", f"/portfolios/{pid}/holdings/summary/")
 
-    def portfolio_performance(self, portfolio_id, days=None):
+    def portfolio_performance(self, portfolio_id: int, days: Optional[int] = None) -> Dict[str, Any]:
         """
         Get a portfolio's daily equity series.
 
         Args:
             portfolio_id: Portfolio id
-            days: Optional window in days (backend default: 30)
+            days: Optional window in days (default: 30)
         """
         pid = self._positive_int(portfolio_id, "portfolio_id")
         params = None
@@ -1235,14 +1432,14 @@ class SahmkClient:
 
     def set_portfolio_holdings(
         self,
-        portfolio_id,
-        holdings,
-        scope,
-        cash_policy,
-        dry_run=True,
-        plan_token=None,
-        expected_latest_transaction_id=None,
-    ):
+        portfolio_id: int,
+        holdings: Sequence[Dict[str, Any]],
+        scope: str,
+        cash_policy: str,
+        dry_run: bool = True,
+        plan_token: Optional[str] = None,
+        expected_latest_transaction_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
         """
         Reconcile a portfolio to target holdings (dry-run, then apply).
 
@@ -1293,32 +1490,163 @@ class SahmkClient:
         )
 
     # -------------------------------------------------------------------------
+    # Webhooks and alerts (Pro+ plan)
+    # -------------------------------------------------------------------------
+    #
+    # These return the API's JSON as plain dicts.
+
+    def webhooks(self) -> Dict[str, Any]:
+        """List your webhooks. Returns a dict with "webhooks"."""
+        return self._request("GET", "/webhooks/")
+
+    def create_webhook(self, url: str, name: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Register an HTTPS endpoint to receive alert deliveries.
+
+        SAHMK POSTs a verification challenge to the URL before saving it. The
+        response carries ``signing_secret``, which is shown only here; use it
+        to verify the ``X-SAHMK-Signature`` header on deliveries.
+
+        Args:
+            url: HTTPS endpoint that receives deliveries
+            name: Optional label
+
+        Returns:
+            dict with the webhook, its ``signing_secret``, and a ``warning``
+            when the URL did not answer the verification POST with 200.
+        """
+        if not isinstance(url, str) or not url.strip():
+            raise ValueError("url is required")
+        body = self._drop_none({"url": url.strip(), "name": name})
+        return self._request("POST", "/webhooks/", json_body=body)
+
+    def verify_webhook(self, webhook_id: int) -> Dict[str, Any]:
+        """Retry verification for a webhook. Returns ``verified`` and ``message``."""
+        wid = self._positive_int(webhook_id, "webhook_id")
+        return self._request("POST", f"/webhooks/{wid}/verify/")
+
+    def delete_webhook(self, webhook_id: int) -> Dict[str, Any]:
+        """Delete a webhook and the alerts that deliver to it."""
+        wid = self._positive_int(webhook_id, "webhook_id")
+        return self._request("DELETE", f"/webhooks/{wid}/")
+
+    def alerts(self, status: Optional[str] = None) -> Dict[str, Any]:
+        """
+        List your alerts.
+
+        Args:
+            status: "active" (default), "triggered" or "paused"
+
+        Returns:
+            dict with "alerts"
+        """
+        if status is not None and status not in ("active", "triggered", "paused"):
+            raise ValueError('status must be "active", "triggered" or "paused"')
+        return self._request("GET", "/alerts/", params=self._clean_params({"status": status}))
+
+    def alert(self, alert_id: int) -> Dict[str, Any]:
+        """Get one alert by id."""
+        aid = self._positive_int(alert_id, "alert_id")
+        return self._request("GET", f"/alerts/{aid}/")
+
+    def create_alert(
+        self,
+        condition: str,
+        value: Any,
+        symbol: Optional[str] = None,
+        symbols: Optional[Sequence[str]] = None,
+        webhook_id: Optional[int] = None,
+        destination: Optional[Dict[str, Any]] = None,
+        once: Optional[bool] = None,
+        event_type: Optional[str] = None,
+        target_scope_type: Optional[str] = None,
+        target_scope_id: Optional[str] = None,
+        workspace_id: Optional[int] = None,
+        config: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Create an alert. It is delivered to a webhook, email, or WhatsApp when
+        the condition is met during trading hours.
+
+        Args:
+            condition: For example "price_above", "price_below" or "pct_change"
+            value: Threshold for the condition
+            symbol: Symbol to watch (single-symbol alerts)
+            symbols: Symbols to watch (``target_scope_type="static_symbol_list"``)
+            webhook_id: Deliver to this webhook. Same as
+                        ``destination={"type": "webhook"}``.
+            destination: ``{"type": "webhook" | "email" | "whatsapp", ...}`` with
+                         ``email``, ``phone`` and ``locale`` ("ar" or "en") as needed
+            once: Fire once, then stop (default True)
+            event_type: Defaults to "price_alert"
+            target_scope_type: "single_symbol", "static_symbol_list" or
+                               "saved_watchlist"
+            target_scope_id: Portfolio or watchlist id for "saved_watchlist"
+            workspace_id: Optional workspace to file the alert under
+            config: Event-type options, for example ``window`` or ``baseline``
+
+        Returns:
+            dict with the created alert
+        """
+        if not isinstance(condition, str) or not condition.strip():
+            raise ValueError("condition is required")
+        if value is None:
+            raise ValueError("value is required")
+        body = self._drop_none(
+            {
+                "condition": condition.strip(),
+                "value": value,
+                "symbol": symbol,
+                "symbols": list(symbols) if symbols is not None else None,
+                "webhook_id": webhook_id,
+                "destination": destination,
+                "once": once,
+                "event_type": event_type,
+                "target_scope_type": target_scope_type,
+                "target_scope_id": target_scope_id,
+                "workspace_id": workspace_id,
+                "config": config,
+            }
+        )
+        return self._request("POST", "/alerts/", json_body=body)
+
+    def move_alert(self, alert_id: int, workspace_id: Optional[int]) -> Dict[str, Any]:
+        """Move an alert to another workspace. Pass None to clear the workspace."""
+        aid = self._positive_int(alert_id, "alert_id")
+        return self._request("PATCH", f"/alerts/{aid}/", json_body={"workspace_id": workspace_id})
+
+    def delete_alert(self, alert_id: int) -> Dict[str, Any]:
+        """Delete an alert."""
+        aid = self._positive_int(alert_id, "alert_id")
+        return self._request("DELETE", f"/alerts/{aid}/")
+
+    # -------------------------------------------------------------------------
     # WebSocket Streaming (Pro+ plan)
     # -------------------------------------------------------------------------
 
     async def stream(
         self,
-        symbols,
-        on_quote=None,
-        on_error=None,
-        on_disconnect=None,
-        on_reconnect=None,
-        ping_interval=30,
-        max_reconnect_attempts=0,
-        initial_reconnect_delay=1.0,
-        max_reconnect_delay=60.0,
-    ):
+        symbols: Union[str, Sequence[str]],
+        on_quote: Optional[Callable[..., Any]] = None,
+        on_error: Optional[Callable[..., Any]] = None,
+        on_disconnect: Optional[Callable[..., Any]] = None,
+        on_reconnect: Optional[Callable[..., Any]] = None,
+        ping_interval: float = 30,
+        max_reconnect_attempts: int = 0,
+        initial_reconnect_delay: float = 1.0,
+        max_reconnect_delay: float = 60.0,
+    ) -> None:
         """
         Stream real-time quotes via WebSocket (Pro+ plan).
 
         Supports automatic reconnection with exponential backoff. After a
         disconnect the client will reconnect and resubscribe to all symbols
         automatically. Per-connection subscription limits are discovered from
-        the backend `connected.limits` payload when available.
+        the server's `connected.limits` message when available.
 
         Args:
             symbols: List of stock symbols to subscribe to.
-                     The SDK uses backend-provided limits
+                     The SDK uses the server's limits
                      (`max_symbols_per_connection`, `max_symbols_per_call`)
                      from the initial `type=connected` payload when present.
             on_quote: Async callback — on_quote(data) where data contains
@@ -1342,7 +1670,7 @@ class SahmkClient:
             - Close code 4401 indicates authentication failure and is not retried.
             - Close code 4403 indicates entitlement/plan/account access failure
               and is not retried.
-            - Backend `type="error"` messages are surfaced through `on_error`
+            - Server `type="error"` messages are surfaced through `on_error`
               and do not imply a disconnect by themselves.
 
         Usage:
@@ -1352,7 +1680,7 @@ class SahmkClient:
             await client.stream(["2222", "1120"], on_quote=handle_quote)
         """
         try:
-            import websockets
+            import websockets  # noqa: F401
         except ImportError:
             raise SahmkError(
                 "websockets package required for streaming. "
@@ -1516,17 +1844,17 @@ class SahmkClient:
 
     async def stream_depth(
         self,
-        symbols,
-        on_depth=None,
-        on_error=None,
-        on_disconnect=None,
-        on_reconnect=None,
-        levels=None,
-        ping_interval=30,
-        max_reconnect_attempts=0,
-        initial_reconnect_delay=1.0,
-        max_reconnect_delay=60.0,
-    ):
+        symbols: Union[str, Sequence[str]],
+        on_depth: Optional[Callable[..., Any]] = None,
+        on_error: Optional[Callable[..., Any]] = None,
+        on_disconnect: Optional[Callable[..., Any]] = None,
+        on_reconnect: Optional[Callable[..., Any]] = None,
+        levels: Optional[int] = None,
+        ping_interval: float = 30,
+        max_reconnect_attempts: int = 0,
+        initial_reconnect_delay: float = 1.0,
+        max_reconnect_delay: float = 60.0,
+    ) -> None:
         """
         Stream real-time market depth via WebSocket.
 
@@ -1777,17 +2105,17 @@ class SahmkClient:
 
     async def stream_trades(
         self,
-        symbols,
-        on_trade=None,
-        on_snapshot=None,
-        on_error=None,
-        on_disconnect=None,
-        on_reconnect=None,
-        ping_interval=30,
-        max_reconnect_attempts=0,
-        initial_reconnect_delay=1.0,
-        max_reconnect_delay=60.0,
-    ):
+        symbols: Union[str, Sequence[str]],
+        on_trade: Optional[Callable[..., Any]] = None,
+        on_snapshot: Optional[Callable[..., Any]] = None,
+        on_error: Optional[Callable[..., Any]] = None,
+        on_disconnect: Optional[Callable[..., Any]] = None,
+        on_reconnect: Optional[Callable[..., Any]] = None,
+        ping_interval: float = 30,
+        max_reconnect_attempts: int = 0,
+        initial_reconnect_delay: float = 1.0,
+        max_reconnect_delay: float = 60.0,
+    ) -> None:
         """
         Stream real-time trade prints via WebSocket (Pro+).
 
@@ -2092,7 +2420,7 @@ class SahmkClient:
 
     @classmethod
     def _extract_connected_limits(cls, message):
-        """Extract and normalize `connected.limits` payload from backend."""
+        """Extract and normalize the server's `connected.limits` payload."""
         if not isinstance(message, dict):
             return {}
         if message.get("type") != "connected":
@@ -2111,7 +2439,7 @@ class SahmkClient:
 
     @staticmethod
     def _error_for_ws_close_code(code, reason):
-        """Map backend close codes to stable, non-retryable SDK errors."""
+        """Map WebSocket close codes to stable, non-retryable SDK errors."""
         if code == _WS_AUTH_CLOSE_CODE:
             return SahmkError(
                 "WebSocket authentication failed (close code 4401).",

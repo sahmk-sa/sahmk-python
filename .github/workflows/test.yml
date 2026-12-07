@@ -7,13 +7,16 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     # ubuntu-latest (26.04) has no Python 3.9 build, so 3.9 runs on 24.04.
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     strategy:
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
         include:
           - python-version: "3.9"
             os: ubuntu-24.04
@@ -76,11 +79,12 @@ jobs:
 
       - name: Lint with flake8
         run: |
-          # Stop the build if there are Python syntax errors or undefined names
-          flake8 sahmk --count --select=E9,F63,F7,F82 --show-source --statistics
-          # Exit-zero treats all errors as warnings
-          flake8 sahmk --count --exit-zero --max-complexity=10 --max-line-length=120 --statistics
+          flake8 sahmk --count --show-source --statistics
 
       - name: Check formatting with black
         run: |
-          black --check sahmk tests || true
+          black --check sahmk tests examples
+
+      - name: Type check with mypy
+        run: |
+          mypy

@@ -8,6 +8,7 @@ import json
 import os
 import sys
 
+from ._version import __version__
 from .client import (
     HISTORICAL_INTERVAL_ALIASES,
     HISTORICAL_INTERVALS,
@@ -29,6 +30,11 @@ def _build_parser():
     parser = argparse.ArgumentParser(
         prog="sahmk",
         description="CLI for the SAHMK Developer API",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"sahmk {__version__}",
     )
     parser.add_argument(
         "--api-key",
@@ -105,11 +111,38 @@ def _build_parser():
         help=(
             "capital (default): prices adjusted for bonus shares, stock splits, and rights "
             "issues; cash dividends are not deducted. none: prices as traded, with no "
-            "adjustment. adjusted_close is the capital-adjusted close either way. 1d, 1w, and 1mo only; intraday bars are "
-            "as traded. Unavailable symbols return HTTP 422 UNADJUSTED_UNAVAILABLE."
+            "adjustment. adjusted_close is the capital-adjusted close either way. "
+            "1d, 1w, and 1mo only; intraday bars are as traded. "
+            "Unavailable symbols return HTTP 422 UNADJUSTED_UNAVAILABLE."
         ),
     )
     _compact_arg(historical_parser)
+
+    companies_parser = subparsers.add_parser(
+        "companies", help="Search the company directory and find symbols."
+    )
+    companies_parser.add_argument(
+        "--search", default=None, help="Match on symbol or name."
+    )
+    companies_parser.add_argument(
+        "--market", default=None, help='Market filter: "TASI" or "NOMU".'
+    )
+    companies_parser.add_argument(
+        "--accumulated-losses",
+        dest="accumulated_losses",
+        default=None,
+        help=(
+            'Accumulated-loss filter: "flagged", "not_flagged", "unknown", '
+            '"not_applicable", "20_35", "35_50", or "50_plus".'
+        ),
+    )
+    companies_parser.add_argument(
+        "--limit", type=int, default=100, help="Page size (default: 100)."
+    )
+    companies_parser.add_argument(
+        "--offset", type=int, default=0, help="Rows to skip (default: 0)."
+    )
+    _compact_arg(companies_parser)
 
     company_parser = subparsers.add_parser(
         "company", help="Get company info (tiered by plan)."
@@ -166,6 +199,12 @@ def _build_parser():
         "dividends", help="Get dividend history and yield (Starter+ plan)."
     )
     dividends_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
+    dividends_parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="History rows to return (default: 10, max: 50).",
+    )
     _compact_arg(dividends_parser)
 
     events_parser = subparsers.add_parser(
@@ -181,6 +220,23 @@ def _build_parser():
         type=int,
         default=None,
         help="Number of events to return.",
+    )
+    events_parser.add_argument(
+        "--type",
+        dest="event_type",
+        default=None,
+        help="Filter by event type.",
+    )
+    events_parser.add_argument(
+        "--importance",
+        default=None,
+        help="Filter by importance.",
+    )
+    events_parser.add_argument(
+        "--offset",
+        type=int,
+        default=None,
+        help="Events to skip, for paging.",
     )
     _compact_arg(events_parser)
 
@@ -457,6 +513,14 @@ def main(argv=None):
                 offset=args.offset,
                 adjustment=args.adjustment,
             )
+        elif args.command == "companies":
+            result = client.companies(
+                search=args.search,
+                market=args.market,
+                limit=args.limit,
+                offset=args.offset,
+                accumulated_losses=args.accumulated_losses,
+            )
         elif args.command == "company":
             result = client.company(args.symbol)
         elif args.command == "financials":
@@ -474,9 +538,18 @@ def main(argv=None):
                 parser.error("At least one symbol is required for compare.")
             result = client.compare(symbols, metrics=args.metrics)
         elif args.command == "dividends":
-            result = client.dividends(args.symbol)
+            if args.limit is not None:
+                result = client.dividends(args.symbol, limit=args.limit)
+            else:
+                result = client.dividends(args.symbol)
         elif args.command == "events":
-            result = client.events(symbol=args.symbol, limit=args.limit)
+            event_filters = {
+                "type": args.event_type,
+                "importance": args.importance,
+                "offset": args.offset,
+            }
+            event_filters = {k: v for k, v in event_filters.items() if v is not None}
+            result = client.events(symbol=args.symbol, limit=args.limit, **event_filters)
         elif args.command == "depth":
             result = client.depth(args.symbol, levels=args.levels)
         elif args.command == "stream":

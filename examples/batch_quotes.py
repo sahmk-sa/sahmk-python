@@ -17,7 +17,7 @@ API_KEY = os.environ.get("SAHMK_API_KEY", "your_api_key_here")
 client = SahmkClient(API_KEY)
 
 # Batch quotes — up to 50 identifiers.
-# Mix symbols and names/aliases (name/alias requires backend resolution support).
+# Mix symbols and names/aliases.
 identifiers = ["2222", "الراجحي", "SABIC", "2010", "7010"]
 result = client.quotes(identifiers)
 
