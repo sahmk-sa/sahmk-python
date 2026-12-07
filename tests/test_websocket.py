@@ -66,9 +66,7 @@ class DisconnectingWebSocket(MockWebSocket):
             raise self.disconnect_error
         self._message_count += 1
         if self._message_count <= len(self.recv_sequence):
-            return json.dumps(
-                self.recv_sequence[self._message_count - 1]
-            )
+            return json.dumps(self.recv_sequence[self._message_count - 1])
         raise self.disconnect_error
 
 
@@ -81,9 +79,7 @@ class TestWebSocketImports:
             with pytest.raises(SahmkError) as exc_info:
                 loop = asyncio.new_event_loop()
                 try:
-                    loop.run_until_complete(
-                        mock_client.stream(["2222"], on_quote=mock.AsyncMock())
-                    )
+                    loop.run_until_complete(mock_client.stream(["2222"], on_quote=mock.AsyncMock()))
                 finally:
                     loop.close()
 
@@ -96,9 +92,7 @@ class TestWebSocketStream:
     @pytest.mark.asyncio
     async def test_stream_initial_connection_error(self, mock_client):
         """Test handling of connection error during initial connection."""
-        mock_ws = MockWebSocket(
-            connect_response={"type": "error", "message": "Auth failed"}
-        )
+        mock_ws = MockWebSocket(connect_response={"type": "error", "message": "Auth failed"})
 
         with mock.patch("websockets.connect", return_value=mock_ws):
             with pytest.raises(SahmkError) as exc_info:
@@ -110,9 +104,7 @@ class TestWebSocketStream:
     @pytest.mark.asyncio
     async def test_stream_subscribe_error(self, mock_client):
         """Test handling of subscription error."""
-        mock_ws = MockWebSocket(
-            recv_sequence=[{"type": "error", "message": "Invalid symbol"}]
-        )
+        mock_ws = MockWebSocket(recv_sequence=[{"type": "error", "message": "Invalid symbol"}])
 
         with mock.patch("websockets.connect", return_value=mock_ws):
             with pytest.raises(SahmkError) as exc_info:
@@ -145,9 +137,7 @@ class TestWebSocketStream:
     @pytest.mark.asyncio
     async def test_stream_sends_subscribe_message(self, mock_client):
         """Test that subscription message is sent."""
-        mock_ws = MockWebSocket(
-            recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}]
-        )
+        mock_ws = MockWebSocket(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
 
         with mock.patch("websockets.connect", return_value=mock_ws):
             try:
@@ -158,9 +148,7 @@ class TestWebSocketStream:
             except asyncio.TimeoutError:
                 pass
 
-        subscribe_calls = [
-            m for m in mock_ws.sent_messages if m.get("action") == "subscribe"
-        ]
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
         assert len(subscribe_calls) == 1
         assert "2222" in subscribe_calls[0]["symbols"]
 
@@ -185,9 +173,7 @@ class TestWebSocketStream:
             except asyncio.TimeoutError:
                 pass
 
-        subscribe_calls = [
-            m for m in mock_ws.sent_messages if m.get("action") == "subscribe"
-        ]
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
         assert len(subscribe_calls) == 2
 
         assert len(subscribe_calls[0]["symbols"]) == 20
@@ -200,9 +186,7 @@ class TestWebSocketSuccess:
     @pytest.mark.asyncio
     async def test_stream_successful_subscription(self, mock_client):
         """Test successful subscription flow."""
-        mock_ws = MockWebSocket(
-            recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}]
-        )
+        mock_ws = MockWebSocket(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
 
         with mock.patch("websockets.connect", return_value=mock_ws):
             try:
@@ -213,18 +197,14 @@ class TestWebSocketSuccess:
             except asyncio.TimeoutError:
                 pass
 
-        subscribe_calls = [
-            m for m in mock_ws.sent_messages if m.get("action") == "subscribe"
-        ]
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
         assert len(subscribe_calls) == 1
         assert "2222" in subscribe_calls[0]["symbols"]
 
     @pytest.mark.asyncio
     async def test_stream_multiple_symbols(self, mock_client):
         """Test streaming multiple symbols."""
-        mock_ws = MockWebSocket(
-            recv_sequence=[{"type": "subscribed", "symbols": ["2222", "1120"]}]
-        )
+        mock_ws = MockWebSocket(recv_sequence=[{"type": "subscribed", "symbols": ["2222", "1120"]}])
 
         with mock.patch("websockets.connect", return_value=mock_ws):
             try:
@@ -235,9 +215,7 @@ class TestWebSocketSuccess:
             except asyncio.TimeoutError:
                 pass
 
-        subscribe_calls = [
-            m for m in mock_ws.sent_messages if m.get("action") == "subscribe"
-        ]
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
         assert len(subscribe_calls) == 1
         assert "2222" in subscribe_calls[0]["symbols"]
         assert "1120" in subscribe_calls[0]["symbols"]
@@ -447,9 +425,7 @@ class TestWebSocketReconnect:
     @pytest.mark.asyncio
     async def test_sahmk_error_not_retried(self, mock_client):
         """SahmkError (auth failures etc.) should not trigger reconnect."""
-        mock_ws = MockWebSocket(
-            connect_response={"type": "error", "message": "Invalid API key"}
-        )
+        mock_ws = MockWebSocket(connect_response={"type": "error", "message": "Invalid API key"})
 
         call_count = 0
         original_connect = mock.MagicMock(return_value=mock_ws)
@@ -510,9 +486,7 @@ class TestWebSocketReconnect:
                     initial_reconnect_delay=0.01,
                 )
 
-        subscribe_msgs = [
-            m for m in all_subscribe_calls if m.get("action") == "subscribe"
-        ]
+        subscribe_msgs = [m for m in all_subscribe_calls if m.get("action") == "subscribe"]
         # Should have subscribed on initial + 1 reconnect = 2 subscribe calls
         assert len(subscribe_msgs) == 2
         for msg in subscribe_msgs:
@@ -524,9 +498,7 @@ class TestWebSocketReconnect:
 
         class CleanCloseWebSocket(MockWebSocket):
             def __init__(self):
-                super().__init__(
-                    recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}]
-                )
+                super().__init__(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
 
             def __aiter__(self):
                 return self
@@ -563,9 +535,7 @@ class TestWebSocketReconnect:
 
         class AuthCloseWebSocket(MockWebSocket):
             def __init__(self):
-                super().__init__(
-                    recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}]
-                )
+                super().__init__(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
 
             def __aiter__(self):
                 return self
@@ -601,9 +571,7 @@ class TestWebSocketReconnect:
 
         class EntitlementCloseWebSocket(MockWebSocket):
             def __init__(self):
-                super().__init__(
-                    recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}]
-                )
+                super().__init__(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
 
             def __aiter__(self):
                 return self
@@ -651,9 +619,7 @@ class TestWebSocketReconnect:
             except asyncio.TimeoutError:
                 pass
 
-        subscribe_calls = [
-            m for m in mock_ws.sent_messages if m.get("action") == "subscribe"
-        ]
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
         assert len(subscribe_calls) == 4
         assert [len(call["symbols"]) for call in subscribe_calls] == [7, 7, 7, 4]
 
@@ -673,9 +639,7 @@ class TestWebSocketReconnect:
                 await mock_client.stream(symbols, max_reconnect_attempts=-1)
 
         assert "Too many symbols for this connection" in str(exc_info.value)
-        subscribe_calls = [
-            m for m in mock_ws.sent_messages if m.get("action") == "subscribe"
-        ]
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
         assert subscribe_calls == []
 
 
@@ -701,9 +665,7 @@ class TestWebSocketErrorSurfacing:
             async def __anext__(self):
                 self._iter_count += 1
                 if self._iter_count == 1:
-                    return json.dumps(
-                        {"type": "error", "message": "rate limit warning"}
-                    )
+                    return json.dumps({"type": "error", "message": "rate limit warning"})
                 raise StopAsyncIteration
 
         mock_ws = ErrorWebSocket()
@@ -748,9 +710,7 @@ class TestWebSocketErrorSurfacing:
             async def __anext__(self):
                 self._iter_count += 1
                 if self._iter_count == 1:
-                    return json.dumps(
-                        {"type": "error", "message": "something went wrong"}
-                    )
+                    return json.dumps({"type": "error", "message": "something went wrong"})
                 raise StopAsyncIteration
 
         mock_ws = ErrorWebSocket()
@@ -838,9 +798,7 @@ class TestStreamConnectionMethod:
 
         class CleanCloseWebSocket(MockWebSocket):
             def __init__(self):
-                super().__init__(
-                    recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}]
-                )
+                super().__init__(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
 
             def __aiter__(self):
                 return self
@@ -873,9 +831,7 @@ class TestStreamConnectionMethod:
 
         class QuoteWebSocket(MockWebSocket):
             def __init__(self):
-                super().__init__(
-                    recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}]
-                )
+                super().__init__(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
                 self._iter_count = 0
 
             def __aiter__(self):
@@ -956,9 +912,7 @@ class TestDepthWebSocketStream:
             except asyncio.TimeoutError:
                 pass
 
-        subscribe_calls = [
-            m for m in mock_ws.sent_messages if m.get("action") == "subscribe"
-        ]
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
         assert len(subscribe_calls) == 1
         assert subscribe_calls[0]["symbols"] == ["2222"]
         assert subscribe_calls[0]["levels"] == 5

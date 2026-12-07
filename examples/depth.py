@@ -30,14 +30,8 @@ print()
 
 print("Bids:")
 for level in depth.bids:
-    print(
-        f"  L{level.level}: {level.price} x {level.quantity} "
-        f"(orders={level.order_count})"
-    )
+    print(f"  L{level.level}: {level.price} x {level.quantity} " f"(orders={level.order_count})")
 
 print("Asks:")
 for level in depth.asks:
-    print(
-        f"  L{level.level}: {level.price} x {level.quantity} "
-        f"(orders={level.order_count})"
-    )
+    print(f"  L{level.level}: {level.price} x {level.quantity} " f"(orders={level.order_count})")

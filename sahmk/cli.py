@@ -58,9 +58,7 @@ def _build_parser():
     quote_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     _compact_arg(quote_parser)
 
-    quotes_parser = subparsers.add_parser(
-        "quotes", help="Get quotes for multiple symbols."
-    )
+    quotes_parser = subparsers.add_parser("quotes", help="Get quotes for multiple symbols.")
     quotes_parser.add_argument(
         "symbols",
         help='Comma-separated symbols, e.g. "2222,1120,2010".',
@@ -84,18 +82,14 @@ def _build_parser():
     )
     _compact_arg(market_parser)
 
-    historical_parser = subparsers.add_parser(
-        "historical", help="Get historical OHLCV data."
-    )
+    historical_parser = subparsers.add_parser("historical", help="Get historical OHLCV data.")
     historical_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     historical_parser.add_argument("--from", dest="from_date", help="Start date YYYY-MM-DD.")
     historical_parser.add_argument("--to", dest="to_date", help="End date YYYY-MM-DD.")
     historical_parser.add_argument(
         "--limit", type=int, default=None, help="Max bars to return (default 500, max 2000)."
     )
-    historical_parser.add_argument(
-        "--offset", type=int, default=None, help="Bars to skip from the start (default 0)."
-    )
+    historical_parser.add_argument("--offset", type=int, default=None, help="Bars to skip from the start (default 0).")
     historical_parser.add_argument(
         "--interval",
         choices=list(HISTORICAL_INTERVALS) + list(HISTORICAL_INTERVAL_ALIASES),
@@ -118,15 +112,9 @@ def _build_parser():
     )
     _compact_arg(historical_parser)
 
-    companies_parser = subparsers.add_parser(
-        "companies", help="Search the company directory and find symbols."
-    )
-    companies_parser.add_argument(
-        "--search", default=None, help="Match on symbol or name."
-    )
-    companies_parser.add_argument(
-        "--market", default=None, help='Market filter: "TASI" or "NOMU".'
-    )
+    companies_parser = subparsers.add_parser("companies", help="Search the company directory and find symbols.")
+    companies_parser.add_argument("--search", default=None, help="Match on symbol or name.")
+    companies_parser.add_argument("--market", default=None, help='Market filter: "TASI" or "NOMU".')
     companies_parser.add_argument(
         "--accumulated-losses",
         dest="accumulated_losses",
@@ -136,29 +124,19 @@ def _build_parser():
             '"not_applicable", "20_35", "35_50", or "50_plus".'
         ),
     )
-    companies_parser.add_argument(
-        "--limit", type=int, default=100, help="Page size (default: 100)."
-    )
-    companies_parser.add_argument(
-        "--offset", type=int, default=0, help="Rows to skip (default: 0)."
-    )
+    companies_parser.add_argument("--limit", type=int, default=100, help="Page size (default: 100).")
+    companies_parser.add_argument("--offset", type=int, default=0, help="Rows to skip (default: 0).")
     _compact_arg(companies_parser)
 
-    company_parser = subparsers.add_parser(
-        "company", help="Get company info (tiered by plan)."
-    )
+    company_parser = subparsers.add_parser("company", help="Get company info (tiered by plan).")
     company_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     _compact_arg(company_parser)
 
-    financials_parser = subparsers.add_parser(
-        "financials", help="Get financial statements (Starter+ plan)."
-    )
+    financials_parser = subparsers.add_parser("financials", help="Get financial statements (Starter+ plan).")
     financials_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     _compact_arg(financials_parser)
 
-    ratios_parser = subparsers.add_parser(
-        "ratios", help="Get analytics ratios (Starter+ plan, Pro features vary)."
-    )
+    ratios_parser = subparsers.add_parser("ratios", help="Get analytics ratios (Starter+ plan, Pro features vary).")
     ratios_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     ratios_parser.add_argument(
         "--history",
@@ -180,9 +158,7 @@ def _build_parser():
     )
     _compact_arg(ratios_parser)
 
-    compare_parser = subparsers.add_parser(
-        "compare", help="Compare analytics across multiple symbols."
-    )
+    compare_parser = subparsers.add_parser("compare", help="Compare analytics across multiple symbols.")
     compare_parser.add_argument(
         "symbols",
         help='Comma-separated symbols, e.g. "2222,1120,2010".',
@@ -195,9 +171,7 @@ def _build_parser():
     )
     _compact_arg(compare_parser)
 
-    dividends_parser = subparsers.add_parser(
-        "dividends", help="Get dividend history and yield (Starter+ plan)."
-    )
+    dividends_parser = subparsers.add_parser("dividends", help="Get dividend history and yield (Starter+ plan).")
     dividends_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     dividends_parser.add_argument(
         "--limit",
@@ -207,9 +181,7 @@ def _build_parser():
     )
     _compact_arg(dividends_parser)
 
-    events_parser = subparsers.add_parser(
-        "events", help="Get AI-generated stock events (Pro+ plan)."
-    )
+    events_parser = subparsers.add_parser("events", help="Get AI-generated stock events (Pro+ plan).")
     events_parser.add_argument(
         "--symbol",
         default=None,
@@ -240,9 +212,7 @@ def _build_parser():
     )
     _compact_arg(events_parser)
 
-    depth_parser = subparsers.add_parser(
-        "depth", help="Get market depth / order book for a symbol."
-    )
+    depth_parser = subparsers.add_parser("depth", help="Get market depth / order book for a symbol.")
     depth_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     depth_parser.add_argument(
         "--levels",
@@ -252,9 +222,7 @@ def _build_parser():
     )
     _compact_arg(depth_parser)
 
-    stream_parser = subparsers.add_parser(
-        "stream", help="Stream real-time quotes via WebSocket (Pro+ plan)."
-    )
+    stream_parser = subparsers.add_parser("stream", help="Stream real-time quotes via WebSocket (Pro+ plan).")
     stream_parser.add_argument(
         "symbols",
         help='Comma-separated symbols to stream, e.g. "2222,1120".',
@@ -275,9 +243,7 @@ def _build_parser():
         help="Number of book levels to request (1-20).",
     )
 
-    trades_parser = subparsers.add_parser(
-        "trades", help="Get recent live trade prints for a symbol (Pro+)."
-    )
+    trades_parser = subparsers.add_parser("trades", help="Get recent live trade prints for a symbol (Pro+).")
     trades_parser.add_argument("symbol", help='Stock symbol (e.g., "2222").')
     trades_parser.add_argument(
         "--limit",

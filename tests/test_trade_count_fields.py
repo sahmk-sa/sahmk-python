@@ -7,9 +7,7 @@ from sahmk.models import OHLCV, BatchQuote, MarketSummary, Quote
 
 class TradeCountFieldTests(unittest.TestCase):
     def test_quote_trade_count_and_sizes(self):
-        q = Quote.from_dict(
-            {"symbol": "2222", "value": 1234.5, "trade_count": 812, "bid_size": 100, "ask_size": 250}
-        )
+        q = Quote.from_dict({"symbol": "2222", "value": 1234.5, "trade_count": 812, "bid_size": 100, "ask_size": 250})
         self.assertEqual(q.trade_count, 812)
         self.assertEqual(q.bid_size, 100)
         self.assertEqual(q.ask_size, 250)

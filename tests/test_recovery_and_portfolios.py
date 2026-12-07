@@ -38,7 +38,14 @@ def _dated_trades_page(events, has_more, next_cursor=None, last_seq=None):
 class TestHistoricalIntervals:
     def test_canonical_intervals_match_backend(self):
         assert HISTORICAL_INTERVALS == (
-            "1min", "5min", "15min", "30min", "60min", "1d", "1w", "1mo",
+            "1min",
+            "5min",
+            "15min",
+            "30min",
+            "60min",
+            "1d",
+            "1w",
+            "1mo",
         )
         assert HISTORICAL_INTERVAL_ALIASES == {"30m": "30min", "60m": "60min", "1m": "1mo"}
 
@@ -243,7 +250,11 @@ class TestWriteRequests:
         responses.add(
             responses.POST,
             f"{BASE}/portfolios/",
-            json={"success": False, "code": "duplicate_portfolio_name", "message": "A portfolio with this name already exists."},
+            json={
+                "success": False,
+                "code": "duplicate_portfolio_name",
+                "message": "A portfolio with this name already exists.",
+            },
             status=400,
         )
         with pytest.raises(SahmkError) as exc_info:

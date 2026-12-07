@@ -390,7 +390,10 @@ def sample_events_response():
         ],
         "count": 1,
         "available_types": [
-            "FINANCIAL_REPORT", "DIVIDEND_ANNOUNCEMENT", "STOCK_SPLIT",
-            "MERGER_ACQUISITION", "MANAGEMENT_CHANGE",
+            "FINANCIAL_REPORT",
+            "DIVIDEND_ANNOUNCEMENT",
+            "STOCK_SPLIT",
+            "MERGER_ACQUISITION",
+            "MANAGEMENT_CHANGE",
         ],
     }

@@ -96,7 +96,8 @@ class TestNoRetryOnClientError:
         """400 Bad Request should not be retried."""
         url = f"{retry_client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "BAD_REQUEST", "message": "Bad request"}},
             status=400,
         )
@@ -112,7 +113,8 @@ class TestNoRetryOnClientError:
         """401 Unauthorized should not be retried."""
         url = f"{retry_client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "INVALID_API_KEY", "message": "Invalid key"}},
             status=401,
         )
@@ -127,7 +129,8 @@ class TestNoRetryOnClientError:
         """403 Forbidden should not be retried."""
         url = f"{retry_client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "PLAN_LIMIT", "message": "Upgrade required"}},
             status=403,
         )
@@ -142,7 +145,8 @@ class TestNoRetryOnClientError:
         """404 Not Found should not be retried."""
         url = f"{retry_client.base_url}/quote/INVALID/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "INVALID_SYMBOL", "message": "Not found"}},
             status=404,
         )
@@ -161,7 +165,8 @@ class TestRetryOnRateLimit:
         """Should retry on 429 and succeed."""
         url = f"{retry_client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "RATE_LIMIT", "message": "Too many"}},
             status=429,
         )
@@ -176,7 +181,8 @@ class TestRetryOnRateLimit:
         """Should use Retry-After header value for wait time."""
         url = f"{retry_client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "RATE_LIMIT", "message": "Too many"}},
             status=429,
             headers={"Retry-After": "0.01"},
@@ -192,7 +198,8 @@ class TestRetryOnRateLimit:
         """429 should raise SahmkRateLimitError (subclass of SahmkError)."""
         url = f"{no_retry_client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "RATE_LIMIT", "message": "Too many"}},
             status=429,
             headers={
@@ -219,7 +226,8 @@ class TestRetryOnRateLimit:
         """429 without rate-limit headers still works."""
         url = f"{no_retry_client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             json={"error": {"code": "RATE_LIMIT", "message": "Too many"}},
             status=429,
         )
@@ -308,7 +316,8 @@ class TestRetryOnTimeout:
         )
         url = f"{client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             body=requests.Timeout("Connection timed out"),
         )
         responses.add(responses.GET, url, json={"symbol": "2222"}, status=200)
@@ -328,7 +337,8 @@ class TestRetryOnTimeout:
         )
         url = f"{client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             body=requests.Timeout("Connection timed out"),
         )
 
@@ -419,7 +429,8 @@ class TestNetworkErrors:
         )
         url = f"{client.base_url}/quote/2222/"
         responses.add(
-            responses.GET, url,
+            responses.GET,
+            url,
             body=requests.ConnectionError("Connection refused"),
         )
 

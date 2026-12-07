@@ -209,9 +209,7 @@ class TestCompaniesCli:
             f"{BASE}/companies/",
             json={"results": [{"symbol": "2222"}], "count": 1, "total": 1},
         )
-        code = cli_main(
-            ["--api-key", "shmk_test", "--base-url", BASE, "companies", "--search", "aram", "--limit", "5"]
-        )
+        code = cli_main(["--api-key", "shmk_test", "--base-url", BASE, "companies", "--search", "aram", "--limit", "5"])
         assert code == 0
         assert _query(responses.calls[0]) == {"limit": "5", "offset": "0", "search": "aram"}
         assert json.loads(capsys.readouterr().out)["count"] == 1

@@ -72,7 +72,7 @@ class TestClientRequestMethod:
 
         params = {"from": "2024-01-01", "to": "2024-01-10", "interval": "1d"}
         result = mock_client._request("GET", "/historical/2222/", params=params)
-        
+
         assert result == sample_historical_response
         request = responses.calls[0].request
         assert "from=2024-01-01" in request.url
@@ -169,17 +169,17 @@ class TestClientRequestMethod:
         """Test handling of network/request errors."""
         # Create a client with a URL that won't resolve
         import requests
-        
+
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.GET,
                 f"{mock_client.base_url}/quote/2222/",
                 body=requests.ConnectionError("Connection refused"),
             )
-            
+
             with pytest.raises(SahmkError) as exc_info:
                 mock_client._request("GET", "/quote/2222/")
-            
+
             assert "Request failed" in str(exc_info.value)
 
 
@@ -197,7 +197,7 @@ class TestQuoteEndpoint:
         )
 
         result = mock_client.quote("2222")
-        
+
         assert result["symbol"] == "2222"
         assert result["price"] == 32.45
         assert result["name_en"] == "Saudi Arabian Oil Co"
@@ -286,17 +286,14 @@ class TestQuotesEndpoint:
         )
 
         result = mock_client.quotes(["2222", "1120"])
-        
+
         assert result["count"] == 2
         assert len(result["quotes"]) == 2
         assert result["quotes"][0]["symbol"] == "2222"
         assert result["quotes"][1]["symbol"] == "1120"
 
         request = responses.calls[0].request
-        assert (
-            "identifiers=2222%2C1120" in request.url
-            or "identifiers=2222,1120" in request.url
-        )
+        assert "identifiers=2222%2C1120" in request.url or "identifiers=2222,1120" in request.url
 
     @responses.activate
     def test_quotes_url_params(self, mock_client, sample_quotes_response):
@@ -309,12 +306,9 @@ class TestQuotesEndpoint:
         )
 
         mock_client.quotes(["2222", "1120", "2010"])
-        
+
         request = responses.calls[0].request
-        assert (
-            "identifiers=2222%2C1120%2C2010" in request.url
-            or "identifiers=2222,1120,2010" in request.url
-        )
+        assert "identifiers=2222%2C1120%2C2010" in request.url or "identifiers=2222,1120,2010" in request.url
 
     @responses.activate
     def test_quotes_multiple_identifier_types(self, mock_client):
@@ -459,16 +453,16 @@ class TestQuotesEndpoint:
     def test_quotes_too_many_symbols(self, mock_client):
         """Test that more than 50 symbols raises error."""
         too_many_symbols = [str(i) for i in range(51)]
-        
+
         with pytest.raises(SahmkError) as exc_info:
             mock_client.quotes(too_many_symbols)
-        
+
         assert "Maximum 50 symbols" in str(exc_info.value)
 
     def test_quotes_exactly_50_symbols(self, mock_client):
         """Test that exactly 50 symbols is allowed."""
         exactly_50 = [str(i) for i in range(50)]
-        
+
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.GET,
@@ -495,7 +489,7 @@ class TestHistoricalEndpoint:
         )
 
         result = mock_client.historical("2222")
-        
+
         assert result["symbol"] == "2222"
         assert result["interval"] == "1d"
         assert "data" in result
@@ -547,13 +541,8 @@ class TestHistoricalEndpoint:
             status=200,
         )
 
-        result = mock_client.historical(
-            "2222",
-            from_date="2024-01-01",
-            to_date="2024-01-10",
-            interval="1w"
-        )
-        
+        result = mock_client.historical("2222", from_date="2024-01-01", to_date="2024-01-10", interval="1w")
+
         request = responses.calls[0].request
         assert "from=2024-01-01" in request.url
         assert "to=2024-01-10" in request.url
@@ -672,7 +661,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.market_summary()
-        
+
         assert result["index"] == "TASI"
         assert result["is_delayed"] is True
         assert result["index_value"] == 11950.35
@@ -706,7 +695,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.gainers()
-        
+
         assert "gainers" in result
         assert result["count"] == 2
 
@@ -721,7 +710,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.gainers(limit=5)
-        
+
         request = responses.calls[0].request
         assert "limit=5" in request.url
 
@@ -752,7 +741,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.losers()
-        
+
         assert "losers" in result
         assert result["losers"][0]["change_percent"] < 0
 
@@ -767,7 +756,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.losers(limit=10)
-        
+
         request = responses.calls[0].request
         assert "limit=10" in request.url
 
@@ -782,7 +771,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.volume_leaders()
-        
+
         assert "stocks" in result
         assert result["stocks"][0]["volume"] > 0
 
@@ -797,7 +786,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.value_leaders()
-        
+
         assert "stocks" in result
         assert result["stocks"][0]["value"] > 0
 
@@ -812,7 +801,7 @@ class TestMarketEndpoints:
         )
 
         result = mock_client.sectors()
-        
+
         assert "sectors" in result
         assert result["count"] == 2
 
@@ -1065,7 +1054,7 @@ class TestCompanyEndpoints:
         )
 
         result = mock_client.company("2222")
-        
+
         assert result["symbol"] == "2222"
         assert result["name_en"] == "Saudi Arabian Oil Co"
         assert "fundamentals" in result
@@ -1081,7 +1070,7 @@ class TestCompanyEndpoints:
         )
 
         result = mock_client.financials("2222")
-        
+
         assert "income_statements" in result
         assert "balance_sheets" in result
         assert result["income_statements"][0]["total_revenue"] == 418116750000.0
@@ -1145,7 +1134,7 @@ class TestCompanyEndpoints:
         )
 
         result = mock_client.dividends("2222")
-        
+
         assert "trailing_12m_yield" in result
         assert "history" in result
         assert len(result["history"]) == 1
@@ -1196,10 +1185,7 @@ class TestAnalyticsEndpoints:
 
         assert "results" in result
         request_url = responses.calls[0].request.url
-        assert (
-            "symbols=1120%2C1180%2C1010" in request_url
-            or "symbols=1120,1180,1010" in request_url
-        )
+        assert "symbols=1120%2C1180%2C1010" in request_url or "symbols=1120,1180,1010" in request_url
         assert "metrics=core" in request_url
         assert set(result["meta"].keys()) == {"period", "metrics", "warnings"}
 
@@ -1219,10 +1205,7 @@ class TestAnalyticsEndpoints:
         mock_client.compare("1120,1180,1010", metrics="extended")
 
         request_url = responses.calls[0].request.url
-        assert (
-            "symbols=1120%2C1180%2C1010" in request_url
-            or "symbols=1120,1180,1010" in request_url
-        )
+        assert "symbols=1120%2C1180%2C1010" in request_url or "symbols=1120,1180,1010" in request_url
         assert "metrics=extended" in request_url
 
     @responses.activate
@@ -1268,7 +1251,7 @@ class TestEventsEndpoint:
         )
 
         result = mock_client.events()
-        
+
         assert "events" in result
         assert result["count"] == 1
 
@@ -1283,7 +1266,7 @@ class TestEventsEndpoint:
         )
 
         result = mock_client.events(symbol="2222")
-        
+
         request = responses.calls[0].request
         assert "symbol=2222" in request.url
 
@@ -1298,7 +1281,7 @@ class TestEventsEndpoint:
         )
 
         result = mock_client.events(limit=50)
-        
+
         request = responses.calls[0].request
         assert "limit=50" in request.url
 
@@ -1313,7 +1296,7 @@ class TestEventsEndpoint:
         )
 
         result = mock_client.events(symbol="2222", limit=20)
-        
+
         request = responses.calls[0].request
         assert "symbol=2222" in request.url
         assert "limit=20" in request.url

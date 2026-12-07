@@ -31,7 +31,4 @@ if trades.summary:
 print()
 
 for event in trades.events:
-    print(
-        f"  {event.event_time}  {event.price} x {event.quantity} "
-        f"side={event.side or '-'} (value={event.value})"
-    )
+    print(f"  {event.event_time}  {event.price} x {event.quantity} " f"side={event.side or '-'} (value={event.value})")

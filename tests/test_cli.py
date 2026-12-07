@@ -44,7 +44,7 @@ class TestArgumentParser:
         """Test quote command parsing."""
         parser = _build_parser()
         args = parser.parse_args(["quote", "2222"])
-        
+
         assert args.command == "quote"
         assert args.symbol == "2222"
 
@@ -52,23 +52,23 @@ class TestArgumentParser:
         """Test quotes command parsing."""
         parser = _build_parser()
         args = parser.parse_args(["quotes", "2222,1120,2010"])
-        
+
         assert args.command == "quotes"
         assert args.symbols == "2222,1120,2010"
 
     def test_parser_market_commands(self):
         """Test market command parsing."""
         parser = _build_parser()
-        
+
         # Test summary
         args = parser.parse_args(["market", "summary"])
         assert args.command == "market"
         assert args.view == "summary"
-        
+
         # Test gainers
         args = parser.parse_args(["market", "gainers"])
         assert args.view == "gainers"
-        
+
         # Test with limit
         args = parser.parse_args(["market", "gainers", "--limit", "5"])
         assert args.view == "gainers"
@@ -81,13 +81,10 @@ class TestArgumentParser:
     def test_parser_historical_command(self):
         """Test historical command parsing."""
         parser = _build_parser()
-        args = parser.parse_args([
-            "historical", "2222",
-            "--from", "2024-01-01",
-            "--to", "2024-01-10",
-            "--interval", "1d"
-        ])
-        
+        args = parser.parse_args(
+            ["historical", "2222", "--from", "2024-01-01", "--to", "2024-01-10", "--interval", "1d"]
+        )
+
         assert args.command == "historical"
         assert args.symbol == "2222"
         assert args.from_date == "2024-01-01"
@@ -146,7 +143,7 @@ class TestPrintJson:
         """Test pretty JSON output."""
         data = {"key": "value", "number": 123}
         _print_json(data, compact=False)
-        
+
         captured = capsys.readouterr()
         assert "{\n" in captured.out  # Has newlines for pretty print
         assert '"key": "value"' in captured.out
@@ -155,7 +152,7 @@ class TestPrintJson:
         """Test compact JSON output."""
         data = {"key": "value", "number": 123}
         _print_json(data, compact=True)
-        
+
         captured = capsys.readouterr()
         # Compact should not have spaces after separators
         assert captured.out.strip() == '{"key":"value","number":123}'
@@ -164,7 +161,7 @@ class TestPrintJson:
         """Test Unicode handling in JSON output."""
         data = {"arabic": "أرامكو"}
         _print_json(data, compact=False)
-        
+
         captured = capsys.readouterr()
         assert "أرامكو" in captured.out
 
@@ -183,7 +180,7 @@ class TestMainQuoteCommand:
         )
 
         exit_code = main(["--api-key", "test_key", "quote", "2222"])
-        
+
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "2222" in captured.out
@@ -200,7 +197,7 @@ class TestMainQuoteCommand:
         )
 
         exit_code = main(["--api-key", "test_key", "quote", "INVALID"])
-        
+
         assert exit_code == 1
         captured = capsys.readouterr()
         assert "error" in captured.err.lower()
@@ -208,10 +205,10 @@ class TestMainQuoteCommand:
     def test_quote_no_api_key(self, capsys, monkeypatch):
         """Test quote command without API key."""
         monkeypatch.delenv("SAHMK_API_KEY", raising=False)
-        
+
         with pytest.raises(SystemExit) as exc_info:
             main(["quote", "2222"])
-        
+
         assert exc_info.value.code == 2  # argparse exit code for error
 
 
@@ -229,7 +226,7 @@ class TestMainQuotesCommand:
         )
 
         exit_code = main(["--api-key", "test_key", "quotes", "2222,1120"])
-        
+
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "2222" in captured.out
@@ -239,10 +236,10 @@ class TestMainQuotesCommand:
     def test_quotes_empty_symbols(self, capsys, monkeypatch):
         """Test quotes command with empty symbols."""
         monkeypatch.setenv("SAHMK_API_KEY", "test_key")
-        
+
         with pytest.raises(SystemExit) as exc_info:
             main(["quotes", ""])
-        
+
         assert exc_info.value.code == 2
 
     @responses.activate
@@ -257,7 +254,7 @@ class TestMainQuotesCommand:
         )
 
         exit_code = main(["quotes", "  2222  ,  1120  "])
-        
+
         assert exit_code == 0
 
 
@@ -276,7 +273,7 @@ class TestMainMarketCommand:
         )
 
         exit_code = main(["market", "summary"])
-        
+
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "11950.35" in captured.out
@@ -310,7 +307,7 @@ class TestMainMarketCommand:
         )
 
         exit_code = main(["market", "gainers", "--limit", "5"])
-        
+
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "gainers" in captured.out.lower() or "1234" in captured.out
@@ -331,6 +328,7 @@ class TestMainMarketCommand:
         assert exit_code == 0
         request = responses.calls[0].request
         assert "index=NOMU" in request.url
+
     @responses.activate
     def test_market_losers(self, capsys, sample_losers_response, monkeypatch):
         """Test market losers command."""
@@ -343,7 +341,7 @@ class TestMainMarketCommand:
         )
 
         exit_code = main(["market", "losers"])
-        
+
         assert exit_code == 0
 
     @responses.activate
@@ -358,7 +356,7 @@ class TestMainMarketCommand:
         )
 
         exit_code = main(["market", "volume"])
-        
+
         assert exit_code == 0
 
     @responses.activate
@@ -373,7 +371,7 @@ class TestMainMarketCommand:
         )
 
         exit_code = main(["market", "value"])
-        
+
         assert exit_code == 0
 
     @responses.activate
@@ -388,7 +386,7 @@ class TestMainMarketCommand:
         )
 
         exit_code = main(["market", "sectors"])
-        
+
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "sectors" in captured.out.lower() or "البنوك" in captured.out
@@ -409,7 +407,7 @@ class TestMainHistoricalCommand:
         )
 
         exit_code = main(["historical", "2222"])
-        
+
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "2222" in captured.out
@@ -426,13 +424,8 @@ class TestMainHistoricalCommand:
             status=200,
         )
 
-        exit_code = main([
-            "historical", "2222",
-            "--from", "2024-01-01",
-            "--to", "2024-01-10",
-            "--interval", "1d"
-        ])
-        
+        exit_code = main(["historical", "2222", "--from", "2024-01-01", "--to", "2024-01-10", "--interval", "1d"])
+
         assert exit_code == 0
 
     @responses.activate
@@ -446,12 +439,7 @@ class TestMainHistoricalCommand:
             status=200,
         )
 
-        exit_code = main([
-            "historical", "2222",
-            "--from", "2024-01-01",
-            "--to", "2024-01-03",
-            "--interval", "60m"
-        ])
+        exit_code = main(["historical", "2222", "--from", "2024-01-01", "--to", "2024-01-03", "--interval", "60m"])
 
         assert exit_code == 0
         request = responses.calls[0].request
@@ -472,7 +460,7 @@ class TestMainErrorHandling:
         )
 
         exit_code = main(["quote", "2222"])
-        
+
         assert exit_code == 1
         captured = capsys.readouterr()
         assert "error" in captured.err.lower()
@@ -489,7 +477,7 @@ class TestMainErrorHandling:
         )
 
         exit_code = main(["quote", "2222"])
-        
+
         assert exit_code == 1
         captured = capsys.readouterr()
         err_data = json.loads(captured.err)
@@ -507,7 +495,7 @@ class TestMainErrorHandling:
         )
 
         exit_code = main(["quote", "2222"])
-        
+
         assert exit_code == 1
         captured = capsys.readouterr()
         err_data = json.loads(captured.err)
@@ -640,9 +628,7 @@ class TestMainRatiosCommand:
             status=200,
         )
 
-        exit_code = main(
-            ["ratios", "2222", "--history", "5y", "--period", "quarterly", "--metrics", "extended"]
-        )
+        exit_code = main(["ratios", "2222", "--history", "5y", "--period", "quarterly", "--metrics", "extended"])
 
         assert exit_code == 0
         request = responses.calls[0].request
@@ -860,9 +846,7 @@ class TestMainTradesCommand:
             status=200,
         )
 
-        exit_code = main(
-            ["trades", "2222", "--date", "2026-11-22", "--after-seq", "204505", "--cursor", "abc"]
-        )
+        exit_code = main(["trades", "2222", "--date", "2026-11-22", "--after-seq", "204505", "--cursor", "abc"])
 
         assert exit_code == 0
         url = responses.calls[0].request.url

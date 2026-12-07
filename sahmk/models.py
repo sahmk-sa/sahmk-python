@@ -51,6 +51,7 @@ class _DictAccessMixin:
 # Quote
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class IdentifierResolution(_DictAccessMixin):
     """Resolution metadata for identifier-capable quote endpoints."""
@@ -71,9 +72,7 @@ class IdentifierResolution(_DictAccessMixin):
     def from_dict(cls, data: Dict[str, Any]) -> "IdentifierResolution":
         return cls(
             input=data.get("input"),
-            requested_identifier=data.get("requested_identifier")
-            or data.get("identifier")
-            or data.get("input"),
+            requested_identifier=data.get("requested_identifier") or data.get("identifier") or data.get("input"),
             symbol=data.get("symbol") or data.get("resolved_symbol"),
             name=data.get("name"),
             name_en=data.get("name_en"),
@@ -161,9 +160,7 @@ class Quote(_DictAccessMixin):
             if has_resolution_hint:
                 resolution_data = {
                     "input": data.get("requested_identifier") or data.get("identifier"),
-                    "requested_identifier": (
-                        data.get("requested_identifier") or data.get("identifier")
-                    ),
+                    "requested_identifier": (data.get("requested_identifier") or data.get("identifier")),
                     "symbol": data.get("resolved_symbol") or data.get("symbol"),
                     "name": data.get("name"),
                     "name_en": data.get("name_en"),
@@ -172,15 +169,10 @@ class Quote(_DictAccessMixin):
                     "confidence": data.get("confidence"),
                     "is_exact": data.get("is_exact"),
                 }
-        resolution = (
-            IdentifierResolution.from_dict(resolution_data)
-            if isinstance(resolution_data, dict)
-            else None
-        )
+        resolution = IdentifierResolution.from_dict(resolution_data) if isinstance(resolution_data, dict) else None
         return cls(
             symbol=data.get("symbol"),
-            requested_identifier=data.get("requested_identifier")
-            or data.get("identifier"),
+            requested_identifier=data.get("requested_identifier") or data.get("identifier"),
             resolved_symbol=data.get("resolved_symbol") or data.get("symbol"),
             resolution=resolution,
             name=data.get("name"),
@@ -244,9 +236,7 @@ class BatchQuote(_DictAccessMixin):
             if has_resolution_hint:
                 resolution_data = {
                     "input": data.get("requested_identifier") or data.get("identifier"),
-                    "requested_identifier": (
-                        data.get("requested_identifier") or data.get("identifier")
-                    ),
+                    "requested_identifier": (data.get("requested_identifier") or data.get("identifier")),
                     "symbol": data.get("resolved_symbol") or data.get("symbol"),
                     "name": data.get("name"),
                     "name_en": data.get("name_en"),
@@ -255,15 +245,10 @@ class BatchQuote(_DictAccessMixin):
                     "confidence": data.get("confidence"),
                     "is_exact": data.get("is_exact"),
                 }
-        resolution = (
-            IdentifierResolution.from_dict(resolution_data)
-            if isinstance(resolution_data, dict)
-            else None
-        )
+        resolution = IdentifierResolution.from_dict(resolution_data) if isinstance(resolution_data, dict) else None
         return cls(
             symbol=data.get("symbol"),
-            requested_identifier=data.get("requested_identifier")
-            or data.get("identifier"),
+            requested_identifier=data.get("requested_identifier") or data.get("identifier"),
             resolved_symbol=data.get("resolved_symbol") or data.get("symbol"),
             resolution=resolution,
             name=data.get("name"),
@@ -298,11 +283,7 @@ class BatchQuotesResponse(_DictAccessMixin):
         resolution_data = data.get("resolution")
         if not isinstance(resolution_data, dict):
             resolution_data = {}
-        resolved = [
-            IdentifierResolution.from_dict(r)
-            for r in data.get("resolved", [])
-            if isinstance(r, dict)
-        ]
+        resolved = [IdentifierResolution.from_dict(r) for r in data.get("resolved", []) if isinstance(r, dict)]
         ambiguous = data.get("ambiguous")
         if not isinstance(ambiguous, list):
             ambiguous = resolution_data.get("ambiguous", [])
@@ -326,6 +307,7 @@ class BatchQuotesResponse(_DictAccessMixin):
 # ---------------------------------------------------------------------------
 # Historical
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class HistoricalMetadata(_DictAccessMixin):
@@ -442,11 +424,7 @@ class HistoricalResponse(_DictAccessMixin):
             to_date=d.get("to"),
             count=d.get("count"),
             adjustment=d.get("adjustment"),
-            metadata=(
-                HistoricalMetadata.from_dict(metadata_data)
-                if isinstance(metadata_data, dict)
-                else None
-            ),
+            metadata=(HistoricalMetadata.from_dict(metadata_data) if isinstance(metadata_data, dict) else None),
             data=points,
             raw=d,
         )
@@ -455,6 +433,7 @@ class HistoricalResponse(_DictAccessMixin):
 # ---------------------------------------------------------------------------
 # Market
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class MarketSummary(_DictAccessMixin):
@@ -600,6 +579,7 @@ class SectorsResponse(_DictAccessMixin):
 # ---------------------------------------------------------------------------
 # Company
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class Fundamentals(_DictAccessMixin):
@@ -768,6 +748,7 @@ class Company(_DictAccessMixin):
 # Financials
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class IncomeStatement(_DictAccessMixin):
     """A single income statement period.
@@ -920,18 +901,9 @@ class FinancialsResponse(_DictAccessMixin):
             statement_template=data.get("statement_template"),
             currency=data.get("currency"),
             reporting_currency=data.get("reporting_currency"),
-            income_statements=[
-                IncomeStatement.from_dict(i)
-                for i in data.get("income_statements", [])
-            ],
-            balance_sheets=[
-                BalanceSheet.from_dict(b)
-                for b in data.get("balance_sheets", [])
-            ],
-            cash_flows=[
-                CashFlow.from_dict(c)
-                for c in data.get("cash_flows", [])
-            ],
+            income_statements=[IncomeStatement.from_dict(i) for i in data.get("income_statements", [])],
+            balance_sheets=[BalanceSheet.from_dict(b) for b in data.get("balance_sheets", [])],
+            cash_flows=[CashFlow.from_dict(c) for c in data.get("cash_flows", [])],
             raw=data,
         )
 
@@ -939,6 +911,7 @@ class FinancialsResponse(_DictAccessMixin):
 # ---------------------------------------------------------------------------
 # Analytics
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class RatioRow(_DictAccessMixin):
@@ -1048,6 +1021,7 @@ class CompareResponse(_DictAccessMixin):
 # Dividends
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class DividendPayment(_DictAccessMixin):
     """A single dividend payment record."""
@@ -1096,14 +1070,8 @@ class DividendsResponse(_DictAccessMixin):
             trailing_12m_yield=data.get("trailing_12m_yield"),
             trailing_12m_dividends=data.get("trailing_12m_dividends"),
             payments_last_year=data.get("payments_last_year"),
-            upcoming=[
-                DividendPayment.from_dict(u)
-                for u in data.get("upcoming", [])
-            ],
-            history=[
-                DividendPayment.from_dict(h)
-                for h in data.get("history", [])
-            ],
+            upcoming=[DividendPayment.from_dict(u) for u in data.get("upcoming", [])],
+            history=[DividendPayment.from_dict(h) for h in data.get("history", [])],
             raw=data,
         )
 
@@ -1111,6 +1079,7 @@ class DividendsResponse(_DictAccessMixin):
 # ---------------------------------------------------------------------------
 # Events
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class Event(_DictAccessMixin):
@@ -1168,6 +1137,7 @@ class EventsResponse(_DictAccessMixin):
 # ---------------------------------------------------------------------------
 # Market Depth
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class DepthLevel(_DictAccessMixin):
@@ -1358,11 +1328,7 @@ class TradesResponse(_DictAccessMixin):
             updated_at=data.get("updated_at"),
             count=data.get("count"),
             events=[TradeEvent.from_dict(e) for e in data.get("events", []) or []],
-            summary=(
-                TradesSummary.from_dict(summary_data)
-                if isinstance(summary_data, dict)
-                else None
-            ),
+            summary=(TradesSummary.from_dict(summary_data) if isinstance(summary_data, dict) else None),
             page=TradesPage.from_dict(page_data) if isinstance(page_data, dict) else None,
             raw=data,
         )

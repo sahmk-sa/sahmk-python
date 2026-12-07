@@ -182,9 +182,16 @@ class TestHistoricalModel:
             "to": "2026-01-28",
             "count": 1,
             "data": [
-                {"date": "2026-01-28", "open": 25.3, "high": 25.68,
-                 "low": 25.3, "close": 25.64, "volume": 15738067,
-                 "adjusted_close": 25.64, "turnover": 402108076.72},
+                {
+                    "date": "2026-01-28",
+                    "open": 25.3,
+                    "high": 25.68,
+                    "low": 25.3,
+                    "close": 25.64,
+                    "volume": 15738067,
+                    "adjusted_close": 25.64,
+                    "turnover": 402108076.72,
+                },
             ],
         }
         resp = HistoricalResponse.from_dict(data)
@@ -364,8 +371,20 @@ class TestMarketModels:
             "updated_at": "2026-07-29T11:21:23+00:00",
             "count": 3,
             "events": [
-                {"event_time": "2026-07-29T11:21:23+00:00", "price": 26.18, "quantity": 1, "value": 26.18, "side": "buy"},
-                {"event_time": "2026-07-29T11:21:22+00:00", "price": 26.17, "quantity": 1, "value": 26.17, "side": "sell"},
+                {
+                    "event_time": "2026-07-29T11:21:23+00:00",
+                    "price": 26.18,
+                    "quantity": 1,
+                    "value": 26.18,
+                    "side": "buy",
+                },
+                {
+                    "event_time": "2026-07-29T11:21:22+00:00",
+                    "price": 26.17,
+                    "quantity": 1,
+                    "value": 26.17,
+                    "side": "sell",
+                },
                 {"event_time": "2026-07-29T11:21:21+00:00", "price": 26.16, "quantity": 1, "value": 26.16},
             ],
         }
@@ -440,7 +459,12 @@ class TestMarketModels:
 
     @responses.activate
     def test_client_gainers(self, client):
-        data = {"index": "NOMU", "is_delayed": True, "gainers": [{"symbol": "4194", "change_percent": 8.97}], "count": 1}
+        data = {
+            "index": "NOMU",
+            "is_delayed": True,
+            "gainers": [{"symbol": "4194", "change_percent": 8.97}],
+            "count": 1,
+        }
         responses.add(
             responses.GET,
             f"{client.base_url}/market/gainers/",
@@ -545,8 +569,7 @@ class TestFinancialsModel:
     FINANCIALS_DATA = {
         "symbol": "2222",
         "income_statements": [
-            {"report_date": "2025-09-30", "total_revenue": 418116750000.0,
-             "net_income": 105000000000.0},
+            {"report_date": "2025-09-30", "total_revenue": 418116750000.0, "net_income": 105000000000.0},
         ],
         "balance_sheets": [
             {"report_date": "2025-09-30", "total_assets": 2516431000000.0},
@@ -577,9 +600,165 @@ class TestFinancialsModel:
 
 
 class TestFinancialsStatementLines:
-    GENERAL = {'symbol': '2222', 'statement_period': 'annual', 'statement_template': 'general', 'currency': 'SAR', 'reporting_currency': 'SAR', 'income_statements': [{'report_date': '2025-12-31', 'statement_period': 'annual', 'fiscal_year': 2025, 'quarters_reported': 4, 'quarters_covered': 4, 'is_full_year': True, 'total_revenue': 1671204000000.0, 'cost_of_revenue': 772211000000.0, 'gross_profit': 898993000000.0, 'selling_general_admin_expenses': 83496000000.0, 'depreciation_and_amortization': 93091000000.0, 'ebitda': 799913000000.0, 'operating_income': 706822000000.0, 'finance_costs': 11091000000.0, 'income_before_zakat_and_tax': 702860000000.0, 'zakat_and_income_tax': 352650000000.0, 'net_income': 348042000000.0, 'basic_eps': 1.44}], 'balance_sheets': [{'report_date': '2025-12-31', 'statement_period': 'annual', 'fiscal_year': 2025, 'quarters_reported': 4, 'quarters_covered': 4, 'is_full_year': True, 'cash_and_cash_equivalents': 243099000000.0, 'trade_receivables': 259227000000.0, 'inventories': 70542000000.0, 'total_current_assets': 596277000000.0, 'property_plant_and_equipment': 1590748000000.0, 'intangible_assets': 164825000000.0, 'total_non_current_assets': 1955687000000.0, 'total_assets': 2551964000000.0, 'trade_payables': 157708000000.0, 'total_current_liabilities': 298349000000.0, 'long_term_debt': 308466000000.0, 'lease_liabilities': None, 'end_of_service_benefits': 25951000000.0, 'total_non_current_liabilities': 531871000000.0, 'total_liabilities': 830220000000.0, 'share_capital': 90000000000.0, 'retained_earnings': 1376057000000.0, 'stockholders_equity': 1721744000000.0, 'total_equity': 1721744000000.0, 'total_debt': 363617000000.0}], 'cash_flows': [{'report_date': '2025-12-31', 'statement_period': 'annual', 'fiscal_year': 2025, 'quarters_reported': 4, 'quarters_covered': 4, 'is_full_year': True, 'operating_cash_flow': 510798000000.0, 'change_in_working_capital': -330936000000.0, 'zakat_and_tax_paid': -342422000000.0, 'capital_expenditures': None, 'investing_cash_flow': -203902000000.0, 'dividends_paid': -320447000000.0, 'financing_cash_flow': -280439000000.0, 'net_change_in_cash': 26457000000.0, 'cash_at_end_of_period': 243099000000.0, 'free_cash_flow': 320354000000.0}], 'semantics': {'income': 'annual_full_year', 'cashflow': 'annual_full_year', 'balance': 'year_end_snapshot'}, 'reporting': {'reporting_cadence': 'quarterly', 'quarterly_income_convention': 'standalone'}}
+    GENERAL = {
+        "symbol": "2222",
+        "statement_period": "annual",
+        "statement_template": "general",
+        "currency": "SAR",
+        "reporting_currency": "SAR",
+        "income_statements": [
+            {
+                "report_date": "2025-12-31",
+                "statement_period": "annual",
+                "fiscal_year": 2025,
+                "quarters_reported": 4,
+                "quarters_covered": 4,
+                "is_full_year": True,
+                "total_revenue": 1671204000000.0,
+                "cost_of_revenue": 772211000000.0,
+                "gross_profit": 898993000000.0,
+                "selling_general_admin_expenses": 83496000000.0,
+                "depreciation_and_amortization": 93091000000.0,
+                "ebitda": 799913000000.0,
+                "operating_income": 706822000000.0,
+                "finance_costs": 11091000000.0,
+                "income_before_zakat_and_tax": 702860000000.0,
+                "zakat_and_income_tax": 352650000000.0,
+                "net_income": 348042000000.0,
+                "basic_eps": 1.44,
+            }
+        ],
+        "balance_sheets": [
+            {
+                "report_date": "2025-12-31",
+                "statement_period": "annual",
+                "fiscal_year": 2025,
+                "quarters_reported": 4,
+                "quarters_covered": 4,
+                "is_full_year": True,
+                "cash_and_cash_equivalents": 243099000000.0,
+                "trade_receivables": 259227000000.0,
+                "inventories": 70542000000.0,
+                "total_current_assets": 596277000000.0,
+                "property_plant_and_equipment": 1590748000000.0,
+                "intangible_assets": 164825000000.0,
+                "total_non_current_assets": 1955687000000.0,
+                "total_assets": 2551964000000.0,
+                "trade_payables": 157708000000.0,
+                "total_current_liabilities": 298349000000.0,
+                "long_term_debt": 308466000000.0,
+                "lease_liabilities": None,
+                "end_of_service_benefits": 25951000000.0,
+                "total_non_current_liabilities": 531871000000.0,
+                "total_liabilities": 830220000000.0,
+                "share_capital": 90000000000.0,
+                "retained_earnings": 1376057000000.0,
+                "stockholders_equity": 1721744000000.0,
+                "total_equity": 1721744000000.0,
+                "total_debt": 363617000000.0,
+            }
+        ],
+        "cash_flows": [
+            {
+                "report_date": "2025-12-31",
+                "statement_period": "annual",
+                "fiscal_year": 2025,
+                "quarters_reported": 4,
+                "quarters_covered": 4,
+                "is_full_year": True,
+                "operating_cash_flow": 510798000000.0,
+                "change_in_working_capital": -330936000000.0,
+                "zakat_and_tax_paid": -342422000000.0,
+                "capital_expenditures": None,
+                "investing_cash_flow": -203902000000.0,
+                "dividends_paid": -320447000000.0,
+                "financing_cash_flow": -280439000000.0,
+                "net_change_in_cash": 26457000000.0,
+                "cash_at_end_of_period": 243099000000.0,
+                "free_cash_flow": 320354000000.0,
+            }
+        ],
+        "semantics": {"income": "annual_full_year", "cashflow": "annual_full_year", "balance": "year_end_snapshot"},
+        "reporting": {"reporting_cadence": "quarterly", "quarterly_income_convention": "standalone"},
+    }
 
-    BANK = {'symbol': '1120', 'statement_period': 'annual', 'statement_template': 'bank', 'currency': 'SAR', 'reporting_currency': 'SAR', 'income_statements': [{'report_date': '2025-12-31', 'statement_period': 'annual', 'fiscal_year': 2025, 'quarters_reported': 4, 'quarters_covered': 4, 'is_full_year': True, 'total_revenue': None, 'interest_income': 55849516000.0, 'interest_expense': 26003845000.0, 'net_interest_income': 29845671000.0, 'net_fee_and_commission_income': 5869207000.0, 'non_interest_income': 9248294000.0, 'gross_profit': None, 'operating_expenses': 9126988000.0, 'credit_loss_provisions': 2320481000.0, 'operating_income': 39093965000.0, 'income_before_zakat_and_tax': 27646496000.0, 'zakat_and_income_tax': 2821986000.0, 'net_income': 24791754000.0, 'basic_eps': 5.85}], 'balance_sheets': [{'report_date': '2025-12-31', 'statement_period': 'annual', 'fiscal_year': 2025, 'quarters_reported': 4, 'quarters_covered': 4, 'is_full_year': True, 'cash_and_central_bank_balances': 54004876000.0, 'due_from_banks': 26940586000.0, 'investments': 176371577000.0, 'loans_and_financing_net': 752759851000.0, 'total_assets': 1043268297000.0, 'due_to_banks': 117283797000.0, 'customer_deposits': 667287500000.0, 'demand_deposits': 421380121000.0, 'time_deposits': 234601072000.0, 'total_liabilities': 900355952000.0, 'share_capital': 40000000000.0, 'statutory_reserve': 40000000000.0, 'retained_earnings': 34272747000.0, 'stockholders_equity': 142912345000.0, 'total_equity': 142912345000.0, 'total_debt': None}], 'cash_flows': [{'report_date': '2025-12-31', 'statement_period': 'annual', 'fiscal_year': 2025, 'quarters_reported': 4, 'quarters_covered': 4, 'is_full_year': True, 'operating_cash_flow': -22373072000.0, 'capital_expenditures': -3523379000.0, 'investing_cash_flow': -1564467000.0, 'dividends_paid': -8840000000.0, 'financing_cash_flow': 36302349000.0, 'net_change_in_cash': 12364810000.0, 'cash_at_end_of_period': 36465221000.0, 'free_cash_flow': None}], 'semantics': {'income': 'annual_full_year', 'cashflow': 'annual_full_year', 'balance': 'year_end_snapshot'}, 'reporting': {'reporting_cadence': 'quarterly', 'quarterly_income_convention': 'standalone'}}
+    BANK = {
+        "symbol": "1120",
+        "statement_period": "annual",
+        "statement_template": "bank",
+        "currency": "SAR",
+        "reporting_currency": "SAR",
+        "income_statements": [
+            {
+                "report_date": "2025-12-31",
+                "statement_period": "annual",
+                "fiscal_year": 2025,
+                "quarters_reported": 4,
+                "quarters_covered": 4,
+                "is_full_year": True,
+                "total_revenue": None,
+                "interest_income": 55849516000.0,
+                "interest_expense": 26003845000.0,
+                "net_interest_income": 29845671000.0,
+                "net_fee_and_commission_income": 5869207000.0,
+                "non_interest_income": 9248294000.0,
+                "gross_profit": None,
+                "operating_expenses": 9126988000.0,
+                "credit_loss_provisions": 2320481000.0,
+                "operating_income": 39093965000.0,
+                "income_before_zakat_and_tax": 27646496000.0,
+                "zakat_and_income_tax": 2821986000.0,
+                "net_income": 24791754000.0,
+                "basic_eps": 5.85,
+            }
+        ],
+        "balance_sheets": [
+            {
+                "report_date": "2025-12-31",
+                "statement_period": "annual",
+                "fiscal_year": 2025,
+                "quarters_reported": 4,
+                "quarters_covered": 4,
+                "is_full_year": True,
+                "cash_and_central_bank_balances": 54004876000.0,
+                "due_from_banks": 26940586000.0,
+                "investments": 176371577000.0,
+                "loans_and_financing_net": 752759851000.0,
+                "total_assets": 1043268297000.0,
+                "due_to_banks": 117283797000.0,
+                "customer_deposits": 667287500000.0,
+                "demand_deposits": 421380121000.0,
+                "time_deposits": 234601072000.0,
+                "total_liabilities": 900355952000.0,
+                "share_capital": 40000000000.0,
+                "statutory_reserve": 40000000000.0,
+                "retained_earnings": 34272747000.0,
+                "stockholders_equity": 142912345000.0,
+                "total_equity": 142912345000.0,
+                "total_debt": None,
+            }
+        ],
+        "cash_flows": [
+            {
+                "report_date": "2025-12-31",
+                "statement_period": "annual",
+                "fiscal_year": 2025,
+                "quarters_reported": 4,
+                "quarters_covered": 4,
+                "is_full_year": True,
+                "operating_cash_flow": -22373072000.0,
+                "capital_expenditures": -3523379000.0,
+                "investing_cash_flow": -1564467000.0,
+                "dividends_paid": -8840000000.0,
+                "financing_cash_flow": 36302349000.0,
+                "net_change_in_cash": 12364810000.0,
+                "cash_at_end_of_period": 36465221000.0,
+                "free_cash_flow": None,
+            }
+        ],
+        "semantics": {"income": "annual_full_year", "cashflow": "annual_full_year", "balance": "year_end_snapshot"},
+        "reporting": {"reporting_cadence": "quarterly", "quarterly_income_convention": "standalone"},
+    }
 
     def test_response_names_template_and_currency(self):
         f = FinancialsResponse.from_dict(self.GENERAL)
@@ -625,8 +804,7 @@ class TestDividendsModel:
             {"value": 0.40, "period": "Q4", "eligibility_date": "2026-03-15"},
         ],
         "history": [
-            {"value": 0.40, "period": "Q3", "fiscal_year": 2025,
-             "distribution_date": "2025-10-01"},
+            {"value": 0.40, "period": "Q3", "fiscal_year": 2025, "distribution_date": "2025-10-01"},
         ],
     }
 
@@ -794,9 +972,7 @@ class TestEventsModel:
             "issuer-news/issuer-announcements/issuer-announcements-details/"
             "?anId=99646&anCat=1&cs=4090&locale=ar"
         )
-        event = Event.from_dict(
-            {"event_type": "MARKET_EXPANSION", "source": {"name": "Saudi Exchange", "url": url}}
-        )
+        event = Event.from_dict({"event_type": "MARKET_EXPANSION", "source": {"name": "Saudi Exchange", "url": url}})
         assert event.source == {"name": "Saudi Exchange", "url": url}
 
     @responses.activate

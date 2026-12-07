@@ -64,9 +64,7 @@ HISTORICAL_INTERVAL_ALIASES = {"30m": "30min", "60m": "60min", "1m": "1mo"}
 class SahmkError(Exception):
     """Base exception for SAHMK API errors."""
 
-    def __init__(
-        self, message, status_code=None, error_code=None, response=None, errors=None
-    ):
+    def __init__(self, message, status_code=None, error_code=None, response=None, errors=None):
         super().__init__(message)
         self.status_code = status_code
         self.error_code = error_code
@@ -292,7 +290,7 @@ class SahmkClient:
             if response.status_code in _RETRIABLE_STATUS_CODES:
                 last_exc = self._build_api_error(response)
                 if is_read and attempt < self.retries:
-                    wait = self.backoff_factor * (2 ** attempt)
+                    wait = self.backoff_factor * (2**attempt)
                     logger.info(
                         "Server error (%d), retrying in %.1fs (attempt %d/%d)...",
                         response.status_code,
@@ -323,7 +321,7 @@ class SahmkClient:
 
     def _backoff(self, attempt):
         """Sleep for exponential backoff duration."""
-        wait = self.backoff_factor * (2 ** attempt)
+        wait = self.backoff_factor * (2**attempt)
         logger.info(
             "Request failed, retrying in %.1fs (attempt %d/%d)...",
             wait,
@@ -431,7 +429,7 @@ class SahmkClient:
                 return float(raw)
             except (ValueError, TypeError):
                 pass
-        return self.backoff_factor * (2 ** attempt)
+        return self.backoff_factor * (2**attempt)
 
     @staticmethod
     def _normalize_market_index(index):
@@ -441,9 +439,7 @@ class SahmkClient:
         normalized = str(index).strip().upper()
         normalized = _MARKET_INDEX_ALIASES.get(normalized, normalized)
         if normalized not in _VALID_MARKET_INDEXES:
-            raise SahmkInvalidIndexError(
-                "Index must be one of: TASI, NOMU (NOMUC is accepted as NOMU)."
-            )
+            raise SahmkInvalidIndexError("Index must be one of: TASI, NOMU (NOMUC is accepted as NOMU).")
         return normalized
 
     @staticmethod
@@ -480,13 +476,9 @@ class SahmkClient:
         if offset < 0:
             raise ValueError("offset must be greater than or equal to 0")
 
-    ACCUMULATED_LOSSES_FILTERS = (
-        "flagged", "not_flagged", "unknown", "not_applicable", "20_35", "35_50", "50_plus"
-    )
+    ACCUMULATED_LOSSES_FILTERS = ("flagged", "not_flagged", "unknown", "not_applicable", "20_35", "35_50", "50_plus")
 
-    def _companies_params(
-        self, search=None, market=None, limit=100, offset=0, accumulated_losses=None
-    ):
+    def _companies_params(self, search=None, market=None, limit=100, offset=0, accumulated_losses=None):
         """Build validated query params for the company directory endpoint."""
         self._validate_limit_offset(limit=limit, offset=offset)
         params = {"limit": limit, "offset": offset}
@@ -498,10 +490,7 @@ class SahmkClient:
         if accumulated_losses is not None:
             value = str(accumulated_losses).strip().lower()
             if value not in self.ACCUMULATED_LOSSES_FILTERS:
-                raise ValueError(
-                    "accumulated_losses must be one of: "
-                    + ", ".join(self.ACCUMULATED_LOSSES_FILTERS)
-                )
+                raise ValueError("accumulated_losses must be one of: " + ", ".join(self.ACCUMULATED_LOSSES_FILTERS))
             params["accumulated_losses"] = value
         return params
 
@@ -524,6 +513,7 @@ class SahmkClient:
             Quote object (supports dict-style access via [] for backwards compat)
         """
         from .models import Quote
+
         data = self._request(
             "GET",
             f"/quote/{identifier}/",
@@ -557,6 +547,7 @@ class SahmkClient:
             BatchQuotesResponse with .quotes list and .count
         """
         from .models import BatchQuotesResponse
+
         if isinstance(identifiers, str):
             identifiers = [identifiers]
         if not identifiers:
@@ -630,6 +621,7 @@ class SahmkClient:
             (always "none" for intraday bars).
         """
         from .models import HistoricalResponse
+
         params: Dict[str, Any] = {}
         if from_date:
             params["from"] = from_date
@@ -668,6 +660,7 @@ class SahmkClient:
             MarketSummary object
         """
         from .models import MarketSummary
+
         data = self._request(
             "GET",
             "/market/summary/",
@@ -695,6 +688,7 @@ class SahmkClient:
             MarketMoversResponse with .stocks list
         """
         from .models import MarketMoversResponse
+
         data = self._request(
             "GET",
             "/market/gainers/",
@@ -722,6 +716,7 @@ class SahmkClient:
             MarketMoversResponse with .stocks list
         """
         from .models import MarketMoversResponse
+
         data = self._request(
             "GET",
             "/market/losers/",
@@ -749,6 +744,7 @@ class SahmkClient:
             MarketMoversResponse with .stocks list
         """
         from .models import MarketMoversResponse
+
         data = self._request(
             "GET",
             "/market/volume/",
@@ -776,6 +772,7 @@ class SahmkClient:
             MarketMoversResponse with .stocks list
         """
         from .models import MarketMoversResponse
+
         data = self._request(
             "GET",
             "/market/value/",
@@ -797,6 +794,7 @@ class SahmkClient:
             SectorsResponse with .sectors list
         """
         from .models import SectorsResponse
+
         data = self._request(
             "GET",
             "/market/sectors/",
@@ -817,6 +815,7 @@ class SahmkClient:
             MarketDepth object with bids/asks ladders and book metrics
         """
         from .models import MarketDepth
+
         params = {}
         normalized_levels = self._normalize_depth_levels(levels)
         if normalized_levels is not None:
@@ -859,6 +858,7 @@ class SahmkClient:
             TradesResponse with .events, .summary, and (dated calls) .page
         """
         from .models import TradesResponse
+
         params = {}
         normalized_limit = self._normalize_trades_limit(limit)
         if normalized_limit is not None:
@@ -966,6 +966,7 @@ class SahmkClient:
             Company object
         """
         from .models import Company as CompanyModel
+
         data = self._request("GET", f"/company/{symbol}/")
         return CompanyModel.from_dict(data)
 
@@ -1026,6 +1027,7 @@ class SahmkClient:
             FinancialsResponse object
         """
         from .models import FinancialsResponse
+
         params = {
             "type": type,
             "period": period,
@@ -1127,6 +1129,7 @@ class SahmkClient:
             DividendsResponse object
         """
         from .models import DividendsResponse
+
         if representation is not None and representation not in ("legacy", "clean"):
             raise ValueError('representation must be "legacy" or "clean"')
         params = {
@@ -1167,6 +1170,7 @@ class SahmkClient:
             EventsResponse with .events list
         """
         from .models import EventsResponse
+
         params: Dict[str, Any] = {}
         if symbol:
             params["symbol"] = symbol
@@ -1354,9 +1358,7 @@ class SahmkClient:
                 "idempotency_key": idempotency_key,
             }
         )
-        return self._request(
-            "POST", f"/portfolios/{pid}/transactions/", json_body=body
-        )
+        return self._request("POST", f"/portfolios/{pid}/transactions/", json_body=body)
 
     def create_portfolio_transactions(
         self,
@@ -1384,9 +1386,7 @@ class SahmkClient:
         if not batch_key:
             raise ValueError("batch_idempotency_key is required")
         body = {"transactions": transactions, "batch_idempotency_key": batch_key}
-        return self._request(
-            "POST", f"/portfolios/{pid}/transactions/", json_body=body
-        )
+        return self._request("POST", f"/portfolios/{pid}/transactions/", json_body=body)
 
     def reverse_portfolio_transaction(
         self,
@@ -1485,9 +1485,7 @@ class SahmkClient:
             body["expected_latest_transaction_id"] = self._positive_int(
                 expected_latest_transaction_id, "expected_latest_transaction_id"
             )
-        return self._request(
-            "POST", f"/portfolios/{pid}/holdings/set/", json_body=body
-        )
+        return self._request("POST", f"/portfolios/{pid}/holdings/set/", json_body=body)
 
     # -------------------------------------------------------------------------
     # Webhooks and alerts (Pro+ plan)
@@ -1682,10 +1680,7 @@ class SahmkClient:
         try:
             import websockets  # noqa: F401
         except ImportError:
-            raise SahmkError(
-                "websockets package required for streaming. "
-                "Install it with: pip install websockets"
-            )
+            raise SahmkError("websockets package required for streaming. " "Install it with: pip install websockets")
 
         import asyncio
 
@@ -1716,22 +1711,18 @@ class SahmkClient:
                         pass
 
                 if not reconnect_enabled:
-                    raise SahmkError(
-                        f"WebSocket disconnected: {reason}"
-                    )
+                    raise SahmkError(f"WebSocket disconnected: {reason}")
 
                 attempt += 1
 
                 if max_reconnect_attempts > 0 and attempt > max_reconnect_attempts:
                     raise SahmkError(
-                        f"WebSocket reconnection failed after "
-                        f"{max_reconnect_attempts} attempts: {reason}"
+                        f"WebSocket reconnection failed after " f"{max_reconnect_attempts} attempts: {reason}"
                     )
 
                 sleep_for = self._jittered_reconnect_delay(delay, max_reconnect_delay)
                 logger.info(
-                    "WebSocket disconnected (%s), reconnecting in %.2fs "
-                    "(attempt %d, base %.2fs)...",
+                    "WebSocket disconnected (%s), reconnecting in %.2fs " "(attempt %d, base %.2fs)...",
                     reason,
                     sleep_for,
                     attempt,
@@ -1770,25 +1761,18 @@ class SahmkClient:
 
                 limits = self._extract_connected_limits(msg)
                 max_symbols_per_connection = limits.get("max_symbols_per_connection")
-                if (
-                    max_symbols_per_connection is not None
-                    and len(symbols) > max_symbols_per_connection
-                ):
+                if max_symbols_per_connection is not None and len(symbols) > max_symbols_per_connection:
                     raise SahmkError(
                         "Too many symbols for this connection: "
                         f"{len(symbols)} requested, "
                         f"max {max_symbols_per_connection} allowed."
                     )
 
-                max_symbols_per_call = (
-                    limits.get("max_symbols_per_call") or _DEFAULT_WS_MAX_SYMBOLS_PER_CALL
-                )
+                max_symbols_per_call = limits.get("max_symbols_per_call") or _DEFAULT_WS_MAX_SYMBOLS_PER_CALL
 
                 for i in range(0, len(symbols), max_symbols_per_call):
                     batch = symbols[i : i + max_symbols_per_call]
-                    await ws.send(
-                        json.dumps({"action": "subscribe", "symbols": batch})
-                    )
+                    await ws.send(json.dumps({"action": "subscribe", "symbols": batch}))
                     ack = json.loads(await ws.recv())
                     if ack.get("type") == "error":
                         raise SahmkError(
@@ -1837,10 +1821,7 @@ class SahmkClient:
             known_close_error = self._error_for_ws_close_code(close_code, close_reason)
             if known_close_error:
                 raise known_close_error
-            raise ConnectionError(
-                "WebSocket closed "
-                f"(code={close_code}, reason={close_reason or 'N/A'})"
-            )
+            raise ConnectionError("WebSocket closed " f"(code={close_code}, reason={close_reason or 'N/A'})")
 
     async def stream_depth(
         self,
@@ -1888,10 +1869,7 @@ class SahmkClient:
         try:
             import websockets  # noqa: F401
         except ImportError:
-            raise SahmkError(
-                "websockets package required for streaming. "
-                "Install it with: pip install websockets"
-            )
+            raise SahmkError("websockets package required for streaming. " "Install it with: pip install websockets")
 
         import asyncio
 
@@ -1929,22 +1907,18 @@ class SahmkClient:
                         pass
 
                 if not reconnect_enabled:
-                    raise SahmkError(
-                        f"WebSocket disconnected: {reason}"
-                    )
+                    raise SahmkError(f"WebSocket disconnected: {reason}")
 
                 attempt += 1
 
                 if max_reconnect_attempts > 0 and attempt > max_reconnect_attempts:
                     raise SahmkError(
-                        f"WebSocket reconnection failed after "
-                        f"{max_reconnect_attempts} attempts: {reason}"
+                        f"WebSocket reconnection failed after " f"{max_reconnect_attempts} attempts: {reason}"
                     )
 
                 sleep_for = self._jittered_reconnect_delay(delay, max_reconnect_delay)
                 logger.info(
-                    "Depth WebSocket disconnected (%s), reconnecting in %.2fs "
-                    "(attempt %d, base %.2fs)...",
+                    "Depth WebSocket disconnected (%s), reconnecting in %.2fs " "(attempt %d, base %.2fs)...",
                     reason,
                     sleep_for,
                     attempt,
@@ -1980,26 +1954,19 @@ class SahmkClient:
                     raise SahmkError(
                         f"WebSocket error: {msg.get('message')}",
                         status_code=msg.get("code"),
-                        error_code=msg.get("code")
-                        if isinstance(msg.get("code"), str)
-                        else None,
+                        error_code=msg.get("code") if isinstance(msg.get("code"), str) else None,
                     )
 
                 limits = self._extract_connected_limits(msg)
                 max_symbols_per_connection = limits.get("max_symbols_per_connection")
-                if (
-                    max_symbols_per_connection is not None
-                    and len(symbols) > max_symbols_per_connection
-                ):
+                if max_symbols_per_connection is not None and len(symbols) > max_symbols_per_connection:
                     raise SahmkError(
                         "Too many symbols for this connection: "
                         f"{len(symbols)} requested, "
                         f"max {max_symbols_per_connection} allowed."
                     )
 
-                max_symbols_per_call = (
-                    limits.get("max_symbols_per_call") or _DEFAULT_WS_MAX_SYMBOLS_PER_CALL
-                )
+                max_symbols_per_call = limits.get("max_symbols_per_call") or _DEFAULT_WS_MAX_SYMBOLS_PER_CALL
 
                 for i in range(0, len(symbols), max_symbols_per_call):
                     batch = symbols[i : i + max_symbols_per_call]
@@ -2054,10 +2021,7 @@ class SahmkClient:
             known_close_error = self._error_for_ws_close_code(close_code, close_reason)
             if known_close_error:
                 raise known_close_error
-            raise ConnectionError(
-                "WebSocket closed "
-                f"(code={close_code}, reason={close_reason or 'N/A'})"
-            )
+            raise ConnectionError("WebSocket closed " f"(code={close_code}, reason={close_reason or 'N/A'})")
 
     async def _await_depth_subscribe_ack(self, ws, on_depth=None, on_error=None):
         """Drain post-subscribe messages until subscribed/error acknowledgement."""
@@ -2076,12 +2040,8 @@ class SahmkClient:
                     await on_error(data)
                 raise SahmkError(
                     f"Subscribe error: {data.get('message')}",
-                    status_code=data.get("code")
-                    if isinstance(data.get("code"), int)
-                    else None,
-                    error_code=data.get("code")
-                    if isinstance(data.get("code"), str)
-                    else None,
+                    status_code=data.get("code") if isinstance(data.get("code"), int) else None,
+                    error_code=data.get("code") if isinstance(data.get("code"), str) else None,
                 )
             if msg_type in {"pong", "connected", "unsubscribed"}:
                 continue
@@ -2098,9 +2058,7 @@ class SahmkClient:
         except (TypeError, ValueError) as exc:
             raise ValueError("levels must be an integer between 1 and 20") from exc
         if normalized < _DEPTH_LEVELS_MIN or normalized > _DEPTH_LEVELS_MAX:
-            raise ValueError(
-                f"levels must be between {_DEPTH_LEVELS_MIN} and {_DEPTH_LEVELS_MAX}"
-            )
+            raise ValueError(f"levels must be between {_DEPTH_LEVELS_MIN} and {_DEPTH_LEVELS_MAX}")
         return normalized
 
     async def stream_trades(
@@ -2147,10 +2105,7 @@ class SahmkClient:
         try:
             import websockets  # noqa: F401
         except ImportError:
-            raise SahmkError(
-                "websockets package required for streaming. "
-                "Install it with: pip install websockets"
-            )
+            raise SahmkError("websockets package required for streaming. " "Install it with: pip install websockets")
 
         import asyncio
 
@@ -2187,22 +2142,18 @@ class SahmkClient:
                         pass
 
                 if not reconnect_enabled:
-                    raise SahmkError(
-                        f"WebSocket disconnected: {reason}"
-                    )
+                    raise SahmkError(f"WebSocket disconnected: {reason}")
 
                 attempt += 1
 
                 if max_reconnect_attempts > 0 and attempt > max_reconnect_attempts:
                     raise SahmkError(
-                        f"WebSocket reconnection failed after "
-                        f"{max_reconnect_attempts} attempts: {reason}"
+                        f"WebSocket reconnection failed after " f"{max_reconnect_attempts} attempts: {reason}"
                     )
 
                 sleep_for = self._jittered_reconnect_delay(delay, max_reconnect_delay)
                 logger.info(
-                    "Trades WebSocket disconnected (%s), reconnecting in %.2fs "
-                    "(attempt %d, base %.2fs)...",
+                    "Trades WebSocket disconnected (%s), reconnecting in %.2fs " "(attempt %d, base %.2fs)...",
                     reason,
                     sleep_for,
                     attempt,
@@ -2238,32 +2189,23 @@ class SahmkClient:
                     raise SahmkError(
                         f"WebSocket error: {msg.get('message')}",
                         status_code=msg.get("code"),
-                        error_code=msg.get("code")
-                        if isinstance(msg.get("code"), str)
-                        else None,
+                        error_code=msg.get("code") if isinstance(msg.get("code"), str) else None,
                     )
 
                 limits = self._extract_connected_limits(msg)
                 max_symbols_per_connection = limits.get("max_symbols_per_connection")
-                if (
-                    max_symbols_per_connection is not None
-                    and len(symbols) > max_symbols_per_connection
-                ):
+                if max_symbols_per_connection is not None and len(symbols) > max_symbols_per_connection:
                     raise SahmkError(
                         "Too many symbols for this connection: "
                         f"{len(symbols)} requested, "
                         f"max {max_symbols_per_connection} allowed."
                     )
 
-                max_symbols_per_call = (
-                    limits.get("max_symbols_per_call") or _DEFAULT_WS_MAX_SYMBOLS_PER_CALL
-                )
+                max_symbols_per_call = limits.get("max_symbols_per_call") or _DEFAULT_WS_MAX_SYMBOLS_PER_CALL
 
                 for i in range(0, len(symbols), max_symbols_per_call):
                     batch = symbols[i : i + max_symbols_per_call]
-                    await ws.send(
-                        json.dumps({"action": "subscribe", "symbols": batch})
-                    )
+                    await ws.send(json.dumps({"action": "subscribe", "symbols": batch}))
                     await self._await_trades_subscribe_ack(
                         ws,
                         on_trade=on_trade,
@@ -2314,10 +2256,7 @@ class SahmkClient:
             known_close_error = self._error_for_ws_close_code(close_code, close_reason)
             if known_close_error:
                 raise known_close_error
-            raise ConnectionError(
-                "WebSocket closed "
-                f"(code={close_code}, reason={close_reason or 'N/A'})"
-            )
+            raise ConnectionError("WebSocket closed " f"(code={close_code}, reason={close_reason or 'N/A'})")
 
     async def _await_trades_subscribe_ack(
         self,
@@ -2346,12 +2285,8 @@ class SahmkClient:
                     await on_error(data)
                 raise SahmkError(
                     f"Subscribe error: {data.get('message')}",
-                    status_code=data.get("code")
-                    if isinstance(data.get("code"), int)
-                    else None,
-                    error_code=data.get("code")
-                    if isinstance(data.get("code"), str)
-                    else None,
+                    status_code=data.get("code") if isinstance(data.get("code"), int) else None,
+                    error_code=data.get("code") if isinstance(data.get("code"), str) else None,
                 )
             if msg_type in {"pong", "connected", "unsubscribed"}:
                 continue
@@ -2367,9 +2302,7 @@ class SahmkClient:
         except (TypeError, ValueError) as exc:
             raise ValueError("limit must be an integer between 1 and 200") from exc
         if normalized < _TRADES_LIMIT_MIN or normalized > _TRADES_LIMIT_MAX:
-            raise ValueError(
-                f"limit must be between {_TRADES_LIMIT_MIN} and {_TRADES_LIMIT_MAX}"
-            )
+            raise ValueError(f"limit must be between {_TRADES_LIMIT_MIN} and {_TRADES_LIMIT_MAX}")
         return normalized
 
     @staticmethod
@@ -2429,12 +2362,8 @@ class SahmkClient:
         if not isinstance(limits, dict):
             return {}
         normalized = dict(limits)
-        normalized["max_symbols_per_connection"] = cls._coerce_positive_int(
-            limits.get("max_symbols_per_connection")
-        )
-        normalized["max_symbols_per_call"] = cls._coerce_positive_int(
-            limits.get("max_symbols_per_call")
-        )
+        normalized["max_symbols_per_connection"] = cls._coerce_positive_int(limits.get("max_symbols_per_connection"))
+        normalized["max_symbols_per_call"] = cls._coerce_positive_int(limits.get("max_symbols_per_call"))
         return normalized
 
     @staticmethod
