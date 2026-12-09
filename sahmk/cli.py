@@ -177,7 +177,13 @@ def _build_parser():
         "--limit",
         type=int,
         default=None,
-        help="History rows to return (default: 10, max: 50).",
+        help="History rows per page (default: 10, max: 50).",
+    )
+    dividends_parser.add_argument(
+        "--offset",
+        type=int,
+        default=None,
+        help="History rows to skip, newest first (default: 0).",
     )
     _compact_arg(dividends_parser)
 
@@ -505,10 +511,9 @@ def main(argv=None):
                 parser.error("At least one symbol is required for compare.")
             result = client.compare(symbols, metrics=args.metrics)
         elif args.command == "dividends":
-            if args.limit is not None:
-                result = client.dividends(args.symbol, limit=args.limit)
-            else:
-                result = client.dividends(args.symbol)
+            dividend_filters = {"limit": args.limit, "offset": args.offset}
+            dividend_filters = {k: v for k, v in dividend_filters.items() if v is not None}
+            result = client.dividends(args.symbol, **dividend_filters)
         elif args.command == "events":
             event_filters = {
                 "type": args.event_type,

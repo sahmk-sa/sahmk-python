@@ -1060,6 +1060,10 @@ class DividendsResponse(_DictAccessMixin):
     payments_last_year: Optional[int] = None
     upcoming: List[DividendPayment] = field(default_factory=list)
     history: List[DividendPayment] = field(default_factory=list)
+    total: Optional[int] = None
+    limit: Optional[int] = None
+    offset: Optional[int] = None
+    has_more: Optional[bool] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
     @classmethod
@@ -1072,6 +1076,10 @@ class DividendsResponse(_DictAccessMixin):
             payments_last_year=data.get("payments_last_year"),
             upcoming=[DividendPayment.from_dict(u) for u in data.get("upcoming", [])],
             history=[DividendPayment.from_dict(h) for h in data.get("history", [])],
+            total=data.get("total"),
+            limit=data.get("limit"),
+            offset=data.get("offset"),
+            has_more=data.get("has_more"),
             raw=data,
         )
 

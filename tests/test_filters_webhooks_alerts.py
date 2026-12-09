@@ -97,6 +97,21 @@ class TestFilters:
         client.dividends("2222", limit=25, representation="clean")
         assert _query(responses.calls[0]) == {"limit": "25", "representation": "clean"}
 
+    @responses.activate
+    def test_dividends_offset_pages(self, client):
+        responses.add(
+            responses.GET,
+            f"{BASE}/dividends/7010/",
+            json={"symbol": "7010", "history": [], "total": 92, "limit": 50, "offset": 50, "has_more": False},
+        )
+        result = client.dividends("7010", limit=50, offset=50)
+        assert _query(responses.calls[0]) == {"limit": "50", "offset": "50"}
+        assert (result.total, result.limit, result.offset, result.has_more) == (92, 50, 50, False)
+
+    def test_dividends_rejects_negative_offset(self, client):
+        with pytest.raises(ValueError):
+            client.dividends("2222", offset=-1)
+
     def test_dividends_rejects_unknown_representation(self, client):
         with pytest.raises(ValueError):
             client.dividends("2222", representation="compact")

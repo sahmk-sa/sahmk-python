@@ -1115,15 +1115,20 @@ class SahmkClient:
         symbol: str,
         limit: Optional[int] = None,
         representation: Optional[str] = None,
+        offset: Optional[int] = None,
     ) -> DividendsResponse:
         """
         Get dividend history and yield. Starter+ plan.
 
+        History is newest announcement first. Page through it with offset:
+        the next page starts at offset + limit while ``has_more`` is true.
+
         Args:
             symbol: Stock symbol
-            limit: History rows to return (default 10, max 50)
+            limit: History rows per page (default 10, max 50)
             representation: "legacy" (default) or "clean". "clean" drops
                             period, fiscal_year and value_percent from rows.
+            offset: History rows to skip (default 0)
 
         Returns:
             DividendsResponse object
@@ -1132,8 +1137,11 @@ class SahmkClient:
 
         if representation is not None and representation not in ("legacy", "clean"):
             raise ValueError('representation must be "legacy" or "clean"')
+        if offset is not None and (isinstance(offset, bool) or not isinstance(offset, int) or offset < 0):
+            raise ValueError("offset must be an integer greater than or equal to 0")
         params = {
             "limit": None if limit is None else self._positive_int(limit, "limit"),
+            "offset": offset,
             "representation": representation,
         }
         data = self._request(

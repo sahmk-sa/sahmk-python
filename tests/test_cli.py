@@ -700,6 +700,20 @@ class TestMainDividendsCommand:
         captured = capsys.readouterr()
         assert "trailing_12m_yield" in captured.out
 
+    @responses.activate
+    def test_dividends_offset(self, capsys, sample_dividends_response, monkeypatch):
+        monkeypatch.setenv("SAHMK_API_KEY", "test_key")
+        responses.add(
+            responses.GET,
+            "https://api.sahmk.sa/api/v1/dividends/7010/",
+            json=sample_dividends_response,
+            status=200,
+        )
+
+        assert main(["dividends", "7010", "--limit", "50", "--offset", "50"]) == 0
+        assert "offset=50" in responses.calls[0].request.url
+        assert "limit=50" in responses.calls[0].request.url
+
 
 class TestMainEventsCommand:
     """Tests for main function with events command."""

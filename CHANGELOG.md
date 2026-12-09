@@ -6,6 +6,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `dividends(offset=...)` and `sahmk dividends --offset`, with `total`, `limit`, `offset`
+  and `has_more` on `DividendsResponse`, to page through histories longer than 50 rows.
+
 ## [1.0.0] — 2026-12-07
 
 First stable release. From 1.0 the public API follows semantic versioning: breaking
