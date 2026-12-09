@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-09
+
 ### Added
 
 - `dividends(offset=...)` and `sahmk dividends --offset`, with `total`, `limit`, `offset`
