@@ -6,6 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `company(data_mode=...)` and `historical(data_mode=...)`. With `"delayed"`, `company`
+  returns the delayed `current_price`, and intraday `historical` returns only bars that
+  closed at least 15 minutes ago.
+
 ## [1.1.0] — 2026-12-09
 
 ### Added

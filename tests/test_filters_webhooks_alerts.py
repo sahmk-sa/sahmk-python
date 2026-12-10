@@ -65,6 +65,25 @@ class TestDataMode:
         assert _query(responses.calls[0]) == {"identifiers": "2222", "data_mode": "realtime"}
         assert _query(responses.calls[1]) == {"limit": "5", "index": "NOMU", "data_mode": "delayed"}
 
+    @responses.activate
+    def test_company_and_intraday_historical_send_data_mode(self, client):
+        responses.add(responses.GET, f"{BASE}/company/2222/", json={"symbol": "2222"})
+        responses.add(
+            responses.GET,
+            f"{BASE}/historical/2222/",
+            json={"symbol": "2222", "interval": "30min", "data": []},
+        )
+        client.company("2222", data_mode="delayed")
+        client.historical("2222", interval="30min", data_mode="delayed")
+        assert _query(responses.calls[0]) == {"data_mode": "delayed"}
+        assert _query(responses.calls[1]) == {"interval": "30min", "data_mode": "delayed"}
+
+    @responses.activate
+    def test_company_omits_data_mode_by_default(self, client):
+        responses.add(responses.GET, f"{BASE}/company/2222/", json={"symbol": "2222"})
+        client.company("2222")
+        assert _query(responses.calls[0]) == {}
+
     def test_invalid_data_mode_is_rejected_before_the_request(self, client):
         with pytest.raises(ValueError):
             client.market_summary(data_mode="live")

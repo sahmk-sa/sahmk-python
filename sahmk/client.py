@@ -586,6 +586,7 @@ class SahmkClient:
         limit: Optional[int] = None,
         offset: Optional[int] = None,
         adjustment: Optional[str] = None,
+        data_mode: Optional[str] = None,
     ) -> HistoricalResponse:
         """
         Get historical OHLCV data (Starter+ plan).
@@ -614,6 +615,9 @@ class SahmkClient:
                     are as traded. A symbol whose unadjusted history is not
                     available raises an API error with code
                     ``UNADJUSTED_UNAVAILABLE`` (HTTP 422).
+            data_mode: Optional "realtime" or "delayed", intraday intervals
+                    only. "delayed" returns only bars that closed at least
+                    15 minutes ago.
 
         Returns:
             HistoricalResponse with .data list of OHLCV objects.
@@ -639,6 +643,7 @@ class SahmkClient:
             if adjustment not in ("capital", "none"):
                 raise ValueError('adjustment must be "capital" or "none"')
             params["adjustment"] = adjustment
+        params = self._with_data_mode(params, data_mode)
         data = self._request("GET", f"/historical/{symbol}/", params=params)
         return HistoricalResponse.from_dict(data)
 
@@ -957,17 +962,26 @@ class SahmkClient:
             ),
         )
 
-    def company(self, symbol: str) -> Company:
+    def company(self, symbol: str, data_mode: Optional[str] = None) -> Company:
         """
         Get company info. Response varies by plan:
         Free (basic), Starter (fundamentals), Pro (technicals, valuation, analysts).
+
+        Args:
+            symbol: Stock symbol
+            data_mode: Optional "realtime" or "delayed". Sets the source of
+                current_price; the plan's sections stay the same.
 
         Returns:
             Company object
         """
         from .models import Company as CompanyModel
 
-        data = self._request("GET", f"/company/{symbol}/")
+        data = self._request(
+            "GET",
+            f"/company/{symbol}/",
+            params=self._with_data_mode(None, data_mode),
+        )
         return CompanyModel.from_dict(data)
 
     @staticmethod
