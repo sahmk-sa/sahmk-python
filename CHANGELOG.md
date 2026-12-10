@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-10
+
 ### Added
 
 - `company(data_mode=...)` and `historical(data_mode=...)`. With `"delayed"`, `company`
