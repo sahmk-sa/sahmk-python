@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.1] — 2026-12-10
+
 ### Fixed
 
 - `stream()` no longer splits a single string symbol into characters:
