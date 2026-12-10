@@ -179,6 +179,50 @@ class TestWebSocketStream:
         assert len(subscribe_calls[0]["symbols"]) == 20
         assert len(subscribe_calls[1]["symbols"]) == 5
 
+    @pytest.mark.asyncio
+    async def test_stream_accepts_single_string_symbol(self, mock_client):
+        """Passing a single symbol string should subscribe to [symbol], not split characters."""
+        mock_ws = MockWebSocket(recv_sequence=[{"type": "subscribed", "symbols": ["2222"]}])
+
+        with mock.patch("websockets.connect", return_value=mock_ws):
+            try:
+                await asyncio.wait_for(
+                    mock_client.stream("2222"),
+                    timeout=0.1,
+                )
+            except asyncio.TimeoutError:
+                pass
+
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
+        assert len(subscribe_calls) == 1
+        assert subscribe_calls[0]["symbols"] == ["2222"]
+
+    @pytest.mark.asyncio
+    async def test_stream_empty_symbols_raises(self, mock_client):
+        """Passing empty string or empty list raises ValueError."""
+        with pytest.raises(ValueError, match="At least one symbol"):
+            await mock_client.stream("")
+        with pytest.raises(ValueError, match="At least one symbol"):
+            await mock_client.stream([])
+
+    @pytest.mark.asyncio
+    async def test_stream_normalizes_arabic_indic_symbols(self, mock_client):
+        """Arabic-Indic digits in symbols should normalize to ASCII digits across stream methods."""
+        mock_ws = MockWebSocket(recv_sequence=[{"type": "subscribed", "symbols": ["2222", "1120"]}])
+
+        with mock.patch("websockets.connect", return_value=mock_ws):
+            try:
+                await asyncio.wait_for(
+                    mock_client.stream(["٢٢٢٢", "١١٢٠"]),
+                    timeout=0.1,
+                )
+            except asyncio.TimeoutError:
+                pass
+
+        subscribe_calls = [m for m in mock_ws.sent_messages if m.get("action") == "subscribe"]
+        assert len(subscribe_calls) == 1
+        assert subscribe_calls[0]["symbols"] == ["2222", "1120"]
+
 
 class TestWebSocketSuccess:
     """Tests for successful WebSocket operations."""

@@ -514,9 +514,10 @@ class SahmkClient:
         """
         from .models import Quote
 
+        normalized_identifier = self._normalize_symbol(identifier)
         data = self._request(
             "GET",
-            f"/quote/{identifier}/",
+            f"/quote/{normalized_identifier}/",
             params=self._with_data_mode(None, data_mode),
         )
         return Quote.from_dict(data)
@@ -554,7 +555,7 @@ class SahmkClient:
             raise ValueError("At least one symbol is required")
         if len(identifiers) > 50:
             raise SahmkError("Maximum 50 symbols per batch request")
-        joined = ",".join(str(identifier) for identifier in identifiers)
+        joined = ",".join(self._normalize_symbol(identifier) for identifier in identifiers)
 
         # Send `identifiers`; fall back to `symbols` if the API rejects it.
         try:
@@ -639,7 +640,8 @@ class SahmkClient:
             if adjustment not in ("capital", "none"):
                 raise ValueError('adjustment must be "capital" or "none"')
             params["adjustment"] = adjustment
-        data = self._request("GET", f"/historical/{symbol}/", params=params)
+        normalized_symbol = self._normalize_symbol(symbol)
+        data = self._request("GET", f"/historical/{normalized_symbol}/", params=params)
         return HistoricalResponse.from_dict(data)
 
     # -------------------------------------------------------------------------
@@ -820,9 +822,10 @@ class SahmkClient:
         normalized_levels = self._normalize_depth_levels(levels)
         if normalized_levels is not None:
             params["levels"] = normalized_levels
+        normalized_symbol = self._normalize_symbol(symbol)
         data = self._request(
             "GET",
-            f"/market/depth/{symbol}/",
+            f"/market/depth/{normalized_symbol}/",
             params=params or None,
         )
         return MarketDepth.from_dict(data)
@@ -864,9 +867,10 @@ class SahmkClient:
         if normalized_limit is not None:
             params["limit"] = normalized_limit
         params.update(self._trades_recovery_params(date, after_seq, cursor))
+        normalized_symbol = self._normalize_symbol(symbol)
         data = self._request(
             "GET",
-            f"/market/trades/{symbol}/",
+            f"/market/trades/{normalized_symbol}/",
             params=params or None,
         )
         return TradesResponse.from_dict(data)
@@ -967,7 +971,8 @@ class SahmkClient:
         """
         from .models import Company as CompanyModel
 
-        data = self._request("GET", f"/company/{symbol}/")
+        normalized_symbol = self._normalize_symbol(symbol)
+        data = self._request("GET", f"/company/{normalized_symbol}/")
         return CompanyModel.from_dict(data)
 
     @staticmethod
@@ -976,13 +981,13 @@ class SahmkClient:
         cleaned = {key: value for key, value in params.items() if value is not None}
         return cleaned or None
 
-    @staticmethod
-    def _normalize_symbols(symbols):
+    @classmethod
+    def _normalize_symbols(cls, symbols):
         """Accept symbol list or comma-separated string for compare-like endpoints."""
         if isinstance(symbols, str):
-            normalized = [s.strip() for s in symbols.split(",") if s.strip()]
+            normalized = [cls._normalize_symbol(s) for s in symbols.split(",") if s.strip()]
         else:
-            normalized = [str(s).strip() for s in symbols if str(s).strip()]
+            normalized = [cls._normalize_symbol(s) for s in symbols if str(s).strip()]
         if not normalized:
             raise ValueError("At least one symbol is required")
         return normalized
@@ -1039,9 +1044,10 @@ class SahmkClient:
         }
         if period is None:
             params["statement_period"] = statement_period
+        normalized_symbol = self._normalize_symbol(symbol)
         data = self._request(
             "GET",
-            f"/financials/{symbol}/",
+            f"/financials/{normalized_symbol}/",
             params=self._clean_params(params),
         )
         return FinancialsResponse.from_dict(data)
@@ -1067,9 +1073,10 @@ class SahmkClient:
         Returns:
             Raw API response dict
         """
+        normalized_symbol = self._normalize_symbol(symbol)
         return self._request(
             "GET",
-            f"/analytics/ratios/{symbol}/",
+            f"/analytics/ratios/{normalized_symbol}/",
             params=self._clean_params(
                 {
                     "history": history,
@@ -1144,9 +1151,10 @@ class SahmkClient:
             "offset": offset,
             "representation": representation,
         }
+        normalized_symbol = self._normalize_symbol(symbol)
         data = self._request(
             "GET",
-            f"/dividends/{symbol}/",
+            f"/dividends/{normalized_symbol}/",
             params=self._clean_params(params),
         )
         return DividendsResponse.from_dict(data)
@@ -1182,7 +1190,7 @@ class SahmkClient:
 
         params: Dict[str, Any] = {}
         if symbol:
-            params["symbol"] = symbol
+            params["symbol"] = self._normalize_symbol(symbol)
         if limit is not None:
             params["limit"] = limit
         if type:
@@ -1360,7 +1368,7 @@ class SahmkClient:
             {
                 "transaction_type": transaction_type,
                 "amount_sar": amount_sar,
-                "symbol": symbol,
+                "symbol": self._normalize_symbol(symbol) if symbol is not None else None,
                 "quantity": quantity,
                 "unit_price_sar": unit_price_sar,
                 "fee_sar": fee_sar,
@@ -1397,7 +1405,11 @@ class SahmkClient:
         batch_key = str(batch_idempotency_key or "").strip()
         if not batch_key:
             raise ValueError("batch_idempotency_key is required")
-        body = {"transactions": transactions, "batch_idempotency_key": batch_key}
+        normalized_txs = [
+            {**tx, "symbol": self._normalize_symbol(tx["symbol"])} if tx.get("symbol") is not None else dict(tx)
+            for tx in transactions
+        ]
+        body = {"transactions": normalized_txs, "batch_idempotency_key": batch_key}
         return self._request("POST", f"/portfolios/{pid}/transactions/", json_body=body)
 
     def reverse_portfolio_transaction(
@@ -1485,8 +1497,12 @@ class SahmkClient:
             raise ValueError('cash_policy must be "auto_fund" or "require_cash"')
         if not dry_run and not plan_token:
             raise ValueError("plan_token from a dry run is required to apply")
+        normalized_holdings = [
+            {**h, "symbol": self._normalize_symbol(h["symbol"])} if h.get("symbol") is not None else dict(h)
+            for h in holdings
+        ]
         body = {
-            "holdings": holdings,
+            "holdings": normalized_holdings,
             "scope": scope,
             "cash_policy": cash_policy,
             "dry_run": bool(dry_run),
@@ -1611,8 +1627,8 @@ class SahmkClient:
             {
                 "condition": condition.strip(),
                 "value": value,
-                "symbol": symbol,
-                "symbols": list(symbols) if symbols is not None else None,
+                "symbol": self._normalize_symbol(symbol) if symbol is not None else None,
+                "symbols": [self._normalize_symbol(s) for s in symbols] if symbols is not None else None,
                 "webhook_id": webhook_id,
                 "destination": destination,
                 "once": once,
@@ -1700,6 +1716,12 @@ class SahmkClient:
             raise SahmkError("websockets package required for streaming. " "Install it with: pip install websockets")
 
         import asyncio
+
+        if isinstance(symbols, str):
+            symbols = [symbols]
+        symbols = [self._normalize_symbol(s) for s in symbols if str(s).strip()]
+        if not symbols:
+            raise ValueError("At least one symbol is required")
 
         reconnect_enabled = max_reconnect_attempts != -1
         attempt = 0
@@ -1892,6 +1914,7 @@ class SahmkClient:
 
         if isinstance(symbols, str):
             symbols = [symbols]
+        symbols = [self._normalize_symbol(s) for s in symbols if str(s).strip()]
         if not symbols:
             raise ValueError("At least one symbol is required")
 
@@ -2128,6 +2151,7 @@ class SahmkClient:
 
         if isinstance(symbols, str):
             symbols = [symbols]
+        symbols = [self._normalize_symbol(s) for s in symbols if str(s).strip()]
         if not symbols:
             raise ValueError("At least one symbol is required")
 
@@ -2400,3 +2424,10 @@ class SahmkClient:
                 error_code="WS_ACCESS_DENIED",
             )
         return None
+
+    _ARABIC_INDIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+    @classmethod
+    def _normalize_symbol(cls, symbol: Any) -> str:
+        """Normalize whitespace and Arabic-Indic digits in stock symbols."""
+        return str(symbol).strip().translate(cls._ARABIC_INDIC_DIGITS)

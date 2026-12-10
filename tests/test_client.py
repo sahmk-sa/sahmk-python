@@ -1424,3 +1424,113 @@ class TestWebsocketURL:
         """Test that WS_URL is defined correctly."""
         assert WS_URL == "wss://api.sahmk.sa/ws/v1/stocks/"
         assert WS_URL.startswith("wss://")
+
+
+class TestArabicIndicSymbolNormalization:
+    """Tests for Arabic-Indic digit normalization across SDK methods."""
+
+    @responses.activate
+    def test_quote_and_quotes_normalize_arabic_indic_digits(
+        self, mock_client, sample_quote_response, sample_quotes_response
+    ):
+        """Arabic-Indic digits normalize to ASCII while Arabic company names stay intact."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/quote/2222/",
+            json=sample_quote_response,
+            status=200,
+        )
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/quotes/",
+            json=sample_quotes_response,
+            status=200,
+        )
+
+        mock_client.quote("٢٢٢٢")
+        mock_client.quotes(["٢٢٢٢", "١١٢٠", "أرامكو السعودية"])
+
+        assert responses.calls[0].request.url.endswith("/quote/2222/")
+        batch_url = responses.calls[1].request.url
+        assert "2222" in batch_url
+        assert "1120" in batch_url
+
+    @responses.activate
+    def test_market_and_company_endpoints_normalize_arabic_indic_digits(
+        self,
+        mock_client,
+        sample_historical_response,
+        sample_depth_response,
+        sample_trades_response,
+        sample_company_response,
+        sample_financials_response,
+        sample_dividends_response,
+        sample_events_response,
+    ):
+        """Historical, depth, trades, company, financials, ratios, compare, dividends, and events normalize symbols."""
+        responses.add(responses.GET, f"{mock_client.base_url}/historical/2222/", json=sample_historical_response)
+        responses.add(responses.GET, f"{mock_client.base_url}/market/depth/2222/", json=sample_depth_response)
+        responses.add(responses.GET, f"{mock_client.base_url}/market/trades/2222/", json=sample_trades_response)
+        responses.add(responses.GET, f"{mock_client.base_url}/company/2222/", json=sample_company_response)
+        responses.add(responses.GET, f"{mock_client.base_url}/financials/2222/", json=sample_financials_response)
+        responses.add(
+            responses.GET, f"{mock_client.base_url}/analytics/ratios/2222/", json={"symbol": "2222", "ratios": []}
+        )
+        responses.add(responses.GET, f"{mock_client.base_url}/analytics/compare/", json={"results": []})
+        responses.add(responses.GET, f"{mock_client.base_url}/dividends/2222/", json=sample_dividends_response)
+        responses.add(responses.GET, f"{mock_client.base_url}/events/", json=sample_events_response)
+
+        mock_client.historical("٢٢٢٢")
+        mock_client.depth("٢٢٢٢")
+        mock_client.trades("٢٢٢٢")
+        mock_client.company("٢٢٢٢")
+        mock_client.financials("٢٢٢٢")
+        mock_client.ratios("٢٢٢٢")
+        mock_client.compare(["٢٢٢٢", "١١٢٠"])
+        mock_client.dividends("٢٢٢٢")
+        mock_client.events(symbol="٢٢٢٢")
+
+        assert responses.calls[0].request.url.endswith("/historical/2222/")
+        assert responses.calls[1].request.url.endswith("/market/depth/2222/")
+        assert responses.calls[2].request.url.endswith("/market/trades/2222/")
+        assert responses.calls[3].request.url.endswith("/company/2222/")
+        assert responses.calls[4].request.url.endswith("/financials/2222/")
+        assert "/analytics/ratios/2222/" in responses.calls[5].request.url
+        assert "2222" in responses.calls[6].request.url and "1120" in responses.calls[6].request.url
+        assert responses.calls[7].request.url.endswith("/dividends/2222/")
+        assert "symbol=2222" in responses.calls[8].request.url
+
+    @responses.activate
+    def test_portfolio_and_alert_endpoints_normalize_arabic_indic_digits(self, mock_client):
+        """Single/batch portfolio transactions, set_portfolio_holdings, and create_alert normalize symbols."""
+        import json
+
+        responses.add(responses.POST, f"{mock_client.base_url}/portfolios/1/transactions/", json={"id": 10}, status=201)
+        responses.add(
+            responses.POST, f"{mock_client.base_url}/portfolios/1/transactions/", json={"count": 1}, status=201
+        )
+        responses.add(
+            responses.POST, f"{mock_client.base_url}/portfolios/1/holdings/set/", json={"success": True}, status=200
+        )
+        responses.add(responses.POST, f"{mock_client.base_url}/alerts/", json={"id": 5}, status=201)
+
+        mock_client.create_portfolio_transaction(1, "buy", 2660, symbol="٢٢٢٢", quantity=100, unit_price_sar=26.6)
+        mock_client.create_portfolio_transactions(
+            1,
+            [{"transaction_type": "buy", "amount_sar": 2660, "symbol": "٢٢٢٢"}],
+            batch_idempotency_key="batch-1",
+        )
+        mock_client.set_portfolio_holdings(
+            1,
+            [{"symbol": "٢٢٢٢", "quantity": 100, "avg_cost_sar": 26.6}],
+            scope="partial",
+            cash_policy="auto_fund",
+        )
+        mock_client.create_alert("price_above", 30, symbol="٢٢٢٢", symbols=["٢٢٢٢", "١١٢٠"])
+
+        assert json.loads(responses.calls[0].request.body)["symbol"] == "2222"
+        assert json.loads(responses.calls[1].request.body)["transactions"][0]["symbol"] == "2222"
+        assert json.loads(responses.calls[2].request.body)["holdings"][0]["symbol"] == "2222"
+        alert_body = json.loads(responses.calls[3].request.body)
+        assert alert_body["symbol"] == "2222"
+        assert alert_body["symbols"] == ["2222", "1120"]
