@@ -6,6 +6,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `stream()` no longer splits a single string symbol into characters:
+  `stream("2222")` now subscribes to `2222`, not `2`, `2`, `2`, `2`.
+- Arabic-Indic and Persian digits in symbols (for example `٢٢٢٢`) are converted to ASCII
+  digits before the request, so they no longer fail with `400 Unknown symbol`. This applies
+  to every method that takes a symbol, including symbols nested in portfolio
+  transactions and holdings, `create_alert`, and the three `stream*` methods.
+
 ## [1.2.0] — 2026-12-10
 
 ### Added
