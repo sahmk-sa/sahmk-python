@@ -14,7 +14,15 @@ This project follows [Semantic Versioning](https://semver.org/).
   digits before the request, so they no longer fail with `400 Unknown symbol`. This applies
   to every method that takes a symbol, including symbols nested in portfolio
   transactions and holdings, `create_alert`, and the three `stream*` methods.
-  
+
+## [1.2.0] — 2026-12-10
+
+### Added
+
+- `company(data_mode=...)` and `historical(data_mode=...)`. With `"delayed"`, `company`
+  returns the delayed `current_price`, and intraday `historical` returns only bars that
+  closed at least 15 minutes ago.
+
 ## [1.1.0] — 2026-12-09
 
 ### Added
