@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-11
+
 ### Added
 
 - `Company` carries the listing fields `/company` now returns on every plan: `listing_status`,
