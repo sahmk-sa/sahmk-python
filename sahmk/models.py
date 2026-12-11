@@ -700,8 +700,43 @@ class Analysts(_DictAccessMixin):
 
 
 @dataclass
+class RelatedSymbol(_DictAccessMixin):
+    """Another symbol of the same company, from GET /company/{symbol}/.
+
+    ``relationship`` is ``"TRANSFERRED_FROM"`` / ``"TRANSFERRED_TO"`` for a
+    market transfer (the same company under a new symbol, for example from
+    Nomu to the Main Market) or ``"MERGED_INTO"`` / ``"MERGED_FROM"`` for a
+    merger.
+    """
+
+    symbol: Optional[str] = None
+    market: Optional[str] = None
+    relationship: Optional[str] = None
+    effective_date: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "RelatedSymbol":
+        return cls(
+            symbol=data.get("symbol"),
+            market=data.get("market"),
+            relationship=data.get("relationship"),
+            effective_date=data.get("effective_date"),
+            raw=data,
+        )
+
+
+@dataclass
 class Company(_DictAccessMixin):
-    """Response from GET /company/{symbol}/. Fields vary by plan."""
+    """Response from GET /company/{symbol}/. Fields vary by plan.
+
+    The listing fields are on every plan: ``listing_status`` (``"listed"`` or
+    ``"delisted"``), ``listing_date`` (first session on the exchange, through a
+    market transfer), ``market_listing_date`` (first session on the current
+    market), ``delisted_on`` (last trading session), ``inactive_reason``
+    (``"transferred"``, ``"merged"`` or ``"delisted"``) and
+    ``related_symbols``. A date the data does not hold is ``None``.
+    """
 
     symbol: Optional[str] = None
     name: Optional[str] = None
@@ -718,6 +753,12 @@ class Company(_DictAccessMixin):
     valuation: Optional[Valuation] = None
     analysts: Optional[Analysts] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    listing_status: Optional[str] = None
+    listing_date: Optional[str] = None
+    market_listing_date: Optional[str] = None
+    delisted_on: Optional[str] = None
+    inactive_reason: Optional[str] = None
+    related_symbols: List[RelatedSymbol] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Company":
@@ -741,6 +782,14 @@ class Company(_DictAccessMixin):
             valuation=_sub("valuation", Valuation),
             analysts=_sub("analysts", Analysts),
             raw=data,
+            listing_status=data.get("listing_status"),
+            listing_date=data.get("listing_date"),
+            market_listing_date=data.get("market_listing_date"),
+            delisted_on=data.get("delisted_on"),
+            inactive_reason=data.get("inactive_reason"),
+            related_symbols=[
+                RelatedSymbol.from_dict(item) for item in (data.get("related_symbols") or []) if isinstance(item, dict)
+            ],
         )
 
 

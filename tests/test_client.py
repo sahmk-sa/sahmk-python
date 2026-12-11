@@ -1007,6 +1007,53 @@ class TestCompanyEndpoints:
         with pytest.raises(ValueError, match="accumulated_losses must be one of"):
             mock_client.companies(accumulated_losses="red")
 
+    @responses.activate
+    def test_companies_include_inactive(self, mock_client):
+        """include_inactive is sent only when asked for."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/companies/",
+            json={"results": [], "count": 0, "total": 0, "limit": 100, "offset": 0},
+            status=200,
+        )
+
+        mock_client.companies()
+        assert "include_inactive" not in responses.calls[0].request.url
+        mock_client.companies(include_inactive=True)
+        assert "include_inactive=true" in responses.calls[1].request.url
+
+    @responses.activate
+    def test_company_listing_fields_and_related_symbols(self, mock_client):
+        """A company that moved from Nomu lists its old symbol."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/company/4328/",
+            json={
+                "symbol": "4328",
+                "listing_status": "listed",
+                "listing_date": "2022-06-14",
+                "market_listing_date": "2026-08-31",
+                "delisted_on": None,
+                "inactive_reason": None,
+                "related_symbols": [
+                    {"symbol": "9535", "market": "NOMU", "relationship": "TRANSFERRED_FROM", "effective_date": "2026-08-31"}
+                ],
+            },
+            status=200,
+        )
+
+        company = mock_client.company("4328")
+
+        assert (company.listing_status, company.listing_date, company.market_listing_date) == (
+            "listed", "2022-06-14", "2026-08-31"
+        )
+        assert company.delisted_on is None and company.inactive_reason is None
+        assert len(company.related_symbols) == 1
+        related = company.related_symbols[0]
+        assert (related.symbol, related.market, related.relationship, related.effective_date) == (
+            "9535", "NOMU", "TRANSFERRED_FROM", "2026-08-31"
+        )
+
     def test_companies_invalid_limit_raises(self, mock_client):
         """Test company directory rejects non-positive limits."""
         with pytest.raises(ValueError, match="limit must be greater than 0"):

@@ -478,7 +478,9 @@ class SahmkClient:
 
     ACCUMULATED_LOSSES_FILTERS = ("flagged", "not_flagged", "unknown", "not_applicable", "20_35", "35_50", "50_plus")
 
-    def _companies_params(self, search=None, market=None, limit=100, offset=0, accumulated_losses=None):
+    def _companies_params(
+        self, search=None, market=None, limit=100, offset=0, accumulated_losses=None, include_inactive=False
+    ):
         """Build validated query params for the company directory endpoint."""
         self._validate_limit_offset(limit=limit, offset=offset)
         params = {"limit": limit, "offset": offset}
@@ -492,6 +494,8 @@ class SahmkClient:
             if value not in self.ACCUMULATED_LOSSES_FILTERS:
                 raise ValueError("accumulated_losses must be one of: " + ", ".join(self.ACCUMULATED_LOSSES_FILTERS))
             params["accumulated_losses"] = value
+        if include_inactive:
+            params["include_inactive"] = "true"
         return params
 
     # -------------------------------------------------------------------------
@@ -929,6 +933,7 @@ class SahmkClient:
         limit: int = 100,
         offset: int = 0,
         accumulated_losses: Optional[str] = None,
+        include_inactive: bool = False,
     ) -> Dict[str, Any]:
         """
         Discover listed companies/symbols for quote/company workflows.
@@ -942,6 +947,9 @@ class SahmkClient:
             accumulated_losses: Optional filter: "flagged", "not_flagged",
                     "unknown", "not_applicable", or a band "20_35", "35_50",
                     "50_plus". Case-insensitive.
+            include_inactive: Also list delisted and transferred symbols, with
+                    ``status`` ``"delisted"``, to rebuild a past universe.
+                    Starter and above; a Free key gets HTTP 403 PLAN_LIMIT.
 
         Returns:
             Raw API response with keys such as results/count/total/limit/offset.
@@ -953,6 +961,9 @@ class SahmkClient:
             a company not on the list is ``"not_flagged"``, and ``"unknown"``
             means neither source covers it.
             ``"not_applicable"`` is for ETFs, closed-end funds and Sukuk.
+            Each result also carries ``listing_date``, ``market_listing_date``,
+            ``delisted_on``, ``inactive_reason`` and ``related_symbols`` (other
+            symbols of the same company, such as its old Nomu symbol).
         """
         return self._request(
             "GET",
@@ -963,6 +974,7 @@ class SahmkClient:
                 limit=limit,
                 offset=offset,
                 accumulated_losses=accumulated_losses,
+                include_inactive=include_inactive,
             ),
         )
 

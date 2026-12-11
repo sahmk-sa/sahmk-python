@@ -6,6 +6,17 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Company` carries the listing fields `/company` now returns on every plan: `listing_status`,
+  `listing_date` (first session on the exchange, through a market transfer),
+  `market_listing_date`, `delisted_on` (last trading session), `inactive_reason`
+  (`"transferred"`, `"merged"` or `"delisted"`) and `related_symbols`, a list of
+  `RelatedSymbol` (`symbol`, `market`, `relationship`, `effective_date`). A company that moved
+  from Nomu to the Main Market lists its old symbol as `TRANSFERRED_FROM`.
+- `companies(include_inactive=True)` and `sahmk companies --include-inactive` also list
+  delisted and transferred symbols, with `status` `"delisted"`. Starter and above.
+
 ## [1.2.1] — 2026-12-10
 
 ### Fixed

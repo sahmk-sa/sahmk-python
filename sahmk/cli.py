@@ -124,6 +124,12 @@ def _build_parser():
             '"not_applicable", "20_35", "35_50", or "50_plus".'
         ),
     )
+    companies_parser.add_argument(
+        "--include-inactive",
+        dest="include_inactive",
+        action="store_true",
+        help="Also list delisted and transferred symbols (Starter and above).",
+    )
     companies_parser.add_argument("--limit", type=int, default=100, help="Page size (default: 100).")
     companies_parser.add_argument("--offset", type=int, default=0, help="Rows to skip (default: 0).")
     _compact_arg(companies_parser)
@@ -493,6 +499,7 @@ def main(argv=None):
                 limit=args.limit,
                 offset=args.offset,
                 accumulated_losses=args.accumulated_losses,
+                include_inactive=args.include_inactive,
             )
         elif args.command == "company":
             result = client.company(args.symbol)
