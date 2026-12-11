@@ -1036,7 +1036,12 @@ class TestCompanyEndpoints:
                 "delisted_on": None,
                 "inactive_reason": None,
                 "related_symbols": [
-                    {"symbol": "9535", "market": "NOMU", "relationship": "TRANSFERRED_FROM", "effective_date": "2026-08-31"}
+                    {
+                        "symbol": "9535",
+                        "market": "NOMU",
+                        "relationship": "TRANSFERRED_FROM",
+                        "effective_date": "2026-08-31",
+                    }
                 ],
             },
             status=200,
@@ -1045,13 +1050,18 @@ class TestCompanyEndpoints:
         company = mock_client.company("4328")
 
         assert (company.listing_status, company.listing_date, company.market_listing_date) == (
-            "listed", "2022-06-14", "2026-08-31"
+            "listed",
+            "2022-06-14",
+            "2026-08-31",
         )
         assert company.delisted_on is None and company.inactive_reason is None
         assert len(company.related_symbols) == 1
         related = company.related_symbols[0]
         assert (related.symbol, related.market, related.relationship, related.effective_date) == (
-            "9535", "NOMU", "TRANSFERRED_FROM", "2026-08-31"
+            "9535",
+            "NOMU",
+            "TRANSFERRED_FROM",
+            "2026-08-31",
         )
 
     def test_companies_invalid_limit_raises(self, mock_client):
