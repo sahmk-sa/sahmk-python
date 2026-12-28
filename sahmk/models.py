@@ -733,7 +733,7 @@ class Company(_DictAccessMixin):
     The listing fields are on every plan: ``listing_status`` (``"listed"`` or
     ``"delisted"``), ``listing_date`` (first session on the exchange, through a
     market transfer), ``market_listing_date`` (first session on the current
-    market), ``delisted_on`` (last trading session), ``inactive_reason``
+    market), ``delisted_on`` (last session listed), ``inactive_reason``
     (``"transferred"``, ``"merged"`` or ``"delisted"``) and
     ``related_symbols``. A date the data does not hold is ``None``.
     """

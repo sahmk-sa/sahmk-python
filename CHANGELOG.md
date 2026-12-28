@@ -12,7 +12,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - `Company` carries the listing fields `/company` now returns on every plan: `listing_status`,
   `listing_date` (first session on the exchange, through a market transfer),
-  `market_listing_date`, `delisted_on` (last trading session), `inactive_reason`
+  `market_listing_date`, `delisted_on` (last session listed; the last trade can be earlier), `inactive_reason`
   (`"transferred"`, `"merged"` or `"delisted"`) and `related_symbols`, a list of
   `RelatedSymbol` (`symbol`, `market`, `relationship`, `effective_date`). A company that moved
   from Nomu to the Main Market lists its old symbol as `TRANSFERRED_FROM`.
