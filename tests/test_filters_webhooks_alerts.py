@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 import responses
 import sahmk
-from sahmk import SahmkClient
+from sahmk import SahmkClient, SahmkError
 from sahmk.cli import main as cli_main
 from sahmk.client import USER_AGENT
 
@@ -136,6 +136,63 @@ class TestFilters:
             client.dividends("2222", representation="compact")
 
     @responses.activate
+    def test_historical_says_when_the_latest_bars_are_missing(self, client):
+        responses.add(
+            responses.GET,
+            f"{BASE}/historical/2222/",
+            json={"symbol": "2222", "data": [], "total": 1240, "limit": 500, "offset": 0, "has_more": True},
+        )
+        result = client.historical("2222", from_date="2022-01-01")
+        assert (result.total, result.limit, result.offset, result.has_more) == (1240, 500, 0, True)
+
+    @responses.activate
+    def test_corporate_actions_bonus_and_split(self, client):
+        bonus = {
+            "id": "ca_1",
+            "type": "BONUS_ISSUE",
+            "status": "completed",
+            "adjustment_date": "2026-04-06",
+            "shares_before": 3000000000,
+            "shares_after": 4000000000,
+            "bonus_shares": 1,
+            "for_each_existing_shares": 3,
+            "terms": {"shares_per_existing_share": 0.333333, "other_shares": 0},
+            "securities": [{"role": "issuer", "symbol": "1010"}],
+            "components": [],
+        }
+        split = {
+            "id": "ca_2",
+            "type": "SHARE_SPLIT",
+            "par_before": 10,
+            "par_after": 1,
+            "new_shares_for_each_existing": 10,
+        }
+        responses.add(
+            responses.GET,
+            f"{BASE}/corporate-actions/",
+            json={"symbol": "1010", "market": "TASI", "actions": [bonus, split]},
+        )
+        result = client.corporate_actions("١٠١٠", type="bonus_issue")
+        assert _query(responses.calls[0]) == {"symbol": "1010", "type": "BONUS_ISSUE"}
+        assert result.market == "TASI"
+        first, second = result.actions
+        assert (first.bonus_shares, first.for_each_existing_shares, first.shares_after) == (1, 3, 4000000000)
+        assert first.securities[0]["role"] == "issuer"
+        assert first["adjustment_date"] == "2026-04-06"
+        assert (second.par_before, second.par_after, second.new_shares_for_each_existing) == (10, 1, 10)
+        assert second.bonus_shares is None and second.securities == []
+
+    @responses.activate
+    def test_corporate_actions_omits_type_by_default(self, client):
+        responses.add(responses.GET, f"{BASE}/corporate-actions/", json={"symbol": "2222", "actions": []})
+        assert client.corporate_actions("2222").actions == []
+        assert _query(responses.calls[0]) == {"symbol": "2222"}
+
+    def test_corporate_actions_needs_a_symbol(self, client):
+        with pytest.raises(ValueError):
+            client.corporate_actions(" ")
+
+    @responses.activate
     def test_financials_limit(self, client):
         responses.add(responses.GET, f"{BASE}/financials/2222/", json={"symbol": "2222"})
         client.financials("2222", period="quarterly", limit=8)
@@ -184,6 +241,27 @@ class TestWebhooks:
         assert client.verify_webhook(7)["verified"] is True
         assert client.delete_webhook(7) == {"message": "deleted"}
 
+    @responses.activate
+    def test_test_webhook(self, client):
+        responses.add(responses.POST, f"{BASE}/webhooks/7/test-delivery/", json={"delivered": True, "status_code": 200})
+        assert client.test_webhook(7)["delivered"] is True
+        assert responses.calls[0].request.body is None
+        client.test_webhook(7, symbol="1120")
+        assert json.loads(responses.calls[1].request.body) == {"symbol": "1120"}
+
+    @responses.activate
+    def test_test_webhook_failure_keeps_the_reason(self, client):
+        responses.add(
+            responses.POST,
+            f"{BASE}/webhooks/7/test-delivery/",
+            json={"delivered": False, "status_code": 500, "last_error": "HTTP 500"},
+            status=400,
+        )
+        with pytest.raises(SahmkError) as exc:
+            client.test_webhook(7)
+        assert exc.value.status_code == 400
+        assert exc.value.response.json()["last_error"] == "HTTP 500"
+
     def test_create_webhook_needs_a_url(self, client):
         with pytest.raises(ValueError):
             client.create_webhook("  ")
@@ -194,6 +272,18 @@ class TestWebhooks:
 
 
 class TestAlerts:
+    @responses.activate
+    def test_alert_symbol_context(self, client):
+        responses.add(responses.GET, f"{BASE}/alerts/symbol-context/", json={"symbols": [{"symbol": "2222"}]})
+        assert client.alert_symbol_context(["2222", " ١١٢٠ "])["symbols"][0]["symbol"] == "2222"
+        assert _query(responses.calls[0]) == {"symbols": "2222,1120"}
+        client.alert_symbol_context("2222, 1120")
+        assert _query(responses.calls[1]) == {"symbols": "2222,1120"}
+
+    def test_alert_symbol_context_needs_a_symbol(self, client):
+        with pytest.raises(ValueError):
+            client.alert_symbol_context([])
+
     @responses.activate
     def test_create_alert_sends_only_what_was_given(self, client):
         responses.add(responses.POST, f"{BASE}/alerts/", json={"id": 3}, status=201)

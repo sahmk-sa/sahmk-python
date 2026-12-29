@@ -715,6 +715,25 @@ class TestMainDividendsCommand:
         assert "limit=50" in responses.calls[0].request.url
 
 
+class TestMainCorporateActionsCommand:
+    """Tests for main function with corporate-actions command."""
+
+    @responses.activate
+    def test_corporate_actions(self, capsys, monkeypatch):
+        monkeypatch.setenv("SAHMK_API_KEY", "test_key")
+        responses.add(
+            responses.GET,
+            "https://api.sahmk.sa/api/v1/corporate-actions/",
+            json={"symbol": "1010", "market": "TASI", "actions": [{"id": "ca_1", "type": "BONUS_ISSUE"}]},
+            status=200,
+        )
+
+        assert main(["corporate-actions", "1010", "--type", "BONUS_ISSUE"]) == 0
+        assert "symbol=1010" in responses.calls[0].request.url
+        assert "type=BONUS_ISSUE" in responses.calls[0].request.url
+        assert "ca_1" in capsys.readouterr().out
+
+
 class TestMainEventsCommand:
     """Tests for main function with events command."""
 

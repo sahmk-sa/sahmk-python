@@ -6,6 +6,24 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-29
+
+### Added
+
+- `HistoricalResponse` carries `total`, `limit`, `offset` and `has_more`. Bars come oldest
+  first, 500 per call by default, so when `has_more` is true the latest bars are missing.
+  Before, this was only visible in `.raw`.
+- `corporate_actions(symbol, type=...)` and `sahmk corporate-actions`: completed bonus issues
+  and share splits, with the share counts before and after. Starter and above.
+- `test_webhook(id)` sends a signed test event to a webhook. Pro and above.
+- `alert_symbol_context(symbols)` returns the price, daily limit and average volume figures
+  that help choose an alert threshold. Pro and above.
+
+### Docs
+
+- README shows how to page through a long `historical()` range, and no longer mentions
+  `page.complete_official_volume`, which the API has deprecated.
+
 ## [1.3.0] — 2026-12-11
 
 ### Added

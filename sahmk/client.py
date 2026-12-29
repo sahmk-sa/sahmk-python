@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from .models import (
         BatchQuotesResponse,
         Company,
+        CorporateActionsResponse,
         DividendsResponse,
         EventsResponse,
         FinancialsResponse,
@@ -626,6 +627,9 @@ class SahmkClient:
 
         Returns:
             HistoricalResponse with .data list of OHLCV objects.
+            Bars come oldest first, so when ``.has_more`` is true the latest
+            bars are missing; the next page starts at offset + limit.
+            ``.total`` is the bar count for the whole range.
             ``.adjustment`` is the series served: "capital" or "none"
             (always "none" for intraday bars).
         """
@@ -1185,6 +1189,32 @@ class SahmkClient:
         )
         return DividendsResponse.from_dict(data)
 
+    def corporate_actions(self, symbol: str, type: Optional[str] = None) -> CorporateActionsResponse:
+        """
+        Get completed bonus issues and share splits, newest first. Starter+ plan.
+
+        Rights issues, capital reductions, reverse splits and cash dividends
+        are not included.
+
+        Args:
+            symbol: Stock symbol
+            type: "BONUS_ISSUE" or "SHARE_SPLIT" (default: both)
+
+        Returns:
+            CorporateActionsResponse with .actions list
+        """
+        from .models import CorporateActionsResponse
+
+        normalized_symbol = self._normalize_symbol(symbol)
+        if not normalized_symbol:
+            raise ValueError("symbol is required")
+        params = {
+            "symbol": normalized_symbol,
+            "type": None if type is None else str(type).strip().upper(),
+        }
+        data = self._request("GET", "/corporate-actions/", params=self._clean_params(params))
+        return CorporateActionsResponse.from_dict(data)
+
     # -------------------------------------------------------------------------
     # Events
     # -------------------------------------------------------------------------
@@ -1582,6 +1612,25 @@ class SahmkClient:
         wid = self._positive_int(webhook_id, "webhook_id")
         return self._request("POST", f"/webhooks/{wid}/verify/")
 
+    def test_webhook(self, webhook_id: int, symbol: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Send a signed test event to a webhook.
+
+        The event carries ``"test_delivery": true`` and an
+        ``X-SAHMK-Test-Delivery`` header, and is signed like a real one.
+
+        Args:
+            webhook_id: Webhook to test
+            symbol: Symbol to put in the event (default "2222")
+
+        Returns ``delivered``, ``status_code`` and ``delivery_time_ms`` when
+        the endpoint answers 2xx. Raises SahmkError (HTTP 400) when it does
+        not; ``error.response.json()["last_error"]`` says why.
+        """
+        wid = self._positive_int(webhook_id, "webhook_id")
+        body = {"symbol": self._normalize_symbol(symbol)} if symbol is not None else None
+        return self._request("POST", f"/webhooks/{wid}/test-delivery/", json_body=body)
+
     def delete_webhook(self, webhook_id: int) -> Dict[str, Any]:
         """Delete a webhook and the alerts that deliver to it."""
         wid = self._positive_int(webhook_id, "webhook_id")
@@ -1605,6 +1654,21 @@ class SahmkClient:
         """Get one alert by id."""
         aid = self._positive_int(alert_id, "alert_id")
         return self._request("GET", f"/alerts/{aid}/")
+
+    def alert_symbol_context(self, symbols: Union[str, Sequence[str]]) -> Dict[str, Any]:
+        """
+        Get the figures that help pick an alert threshold for each symbol.
+
+        Args:
+            symbols: Symbols as a list or comma-separated string, up to 200
+
+        Returns:
+            dict with "symbols": current price, daily price limit, 20-day
+            average volume and value, and today's volume and value. An unknown
+            symbol is returned with the other fields None.
+        """
+        normalized = self._normalize_symbols(symbols)
+        return self._request("GET", "/alerts/symbol-context/", params={"symbols": ",".join(normalized)})
 
     def create_alert(
         self,

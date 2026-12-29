@@ -193,6 +193,18 @@ def _build_parser():
     )
     _compact_arg(dividends_parser)
 
+    actions_parser = subparsers.add_parser(
+        "corporate-actions", help="Get completed bonus issues and share splits (Starter+ plan)."
+    )
+    actions_parser.add_argument("symbol", help='Stock symbol (e.g., "1010").')
+    actions_parser.add_argument(
+        "--type",
+        dest="action_type",
+        default=None,
+        help="BONUS_ISSUE or SHARE_SPLIT (default: both).",
+    )
+    _compact_arg(actions_parser)
+
     events_parser = subparsers.add_parser("events", help="Get AI-generated stock events (Pro+ plan).")
     events_parser.add_argument(
         "--symbol",
@@ -521,6 +533,8 @@ def main(argv=None):
             dividend_filters = {"limit": args.limit, "offset": args.offset}
             dividend_filters = {k: v for k, v in dividend_filters.items() if v is not None}
             result = client.dividends(args.symbol, **dividend_filters)
+        elif args.command == "corporate-actions":
+            result = client.corporate_actions(args.symbol, type=args.action_type)
         elif args.command == "events":
             event_filters = {
                 "type": args.event_type,

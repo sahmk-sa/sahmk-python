@@ -179,7 +179,18 @@ Historical data availability is plan-based:
 
 Legacy aliases `30m`, `60m`, and `1m` are still accepted. `1m` means one **month**
 (`1mo`), not one minute; use `1min` for one-minute bars. Use `limit` (default 500,
-max 2000) and `offset` to page through long intraday ranges.
+max 2000) and `offset` to page through long ranges.
+
+Bars come oldest first, so a range longer than `limit` is missing its **latest** bars.
+Check `has_more` before using the result:
+
+```python
+page = client.historical("2222", from_date="2020-01-01", limit=2000)
+bars = list(page.data)
+while page.has_more:
+    page = client.historical("2222", from_date="2020-01-01", limit=2000, offset=len(bars))
+    bars.extend(page.data)
+```
 
 Out-of-plan interval/range requests are returned by the API as `403 PLAN_LIMIT`.
 The SDK does not hard-block these requests client-side; it passes the API response through.
@@ -202,6 +213,7 @@ sahmk financials 2222
 sahmk ratios 2222 --history latest --period annual --metrics core
 sahmk compare 2222,1120 --metrics extended
 sahmk dividends 2222 --limit 25
+sahmk corporate-actions 1010
 sahmk events --symbol 2222 --limit 5
 sahmk events --type dividend --limit 20 --offset 20
 sahmk depth 2222 --levels 5
@@ -247,6 +259,7 @@ client.compare(["1120", "1180", "1010", "2222"], metrics="extended")
 client.compare(["1120", "1180"], strict=True)       # drop symbols with missing ratios
 
 client.dividends("2222", limit=25)
+client.corporate_actions("1010", type="BONUS_ISSUE")   # completed bonus issues and splits
 client.events(symbol="2222", type="DIVIDEND_ANNOUNCEMENT", importance="important", limit=20)
 ```
 
@@ -320,6 +333,7 @@ Base URL: `https://api.sahmk.sa/api/v1`
 | `GET /analytics/ratios/{symbol}/` | Starter+ | Analytics ratios for one company |
 | `GET /analytics/compare/` | Starter+ | Analytics comparison across companies |
 | `GET /dividends/{symbol}/` | Starter+ | Dividend history and yield |
+| `GET /corporate-actions/` | Starter+ | Completed bonus issues and share splits |
 | `GET /events/` | Pro+ | AI-generated stock events; `Event.source` names the official announcement (Saudi Exchange or CMA) when there is one |
 | `GET, POST /portfolios/` | Free+ | List or create portfolios |
 | `GET, PATCH, DELETE /portfolios/{id}/` | Free+ | Read, edit, or delete one portfolio |
@@ -330,8 +344,10 @@ Base URL: `https://api.sahmk.sa/api/v1`
 | `GET /portfolios/{id}/performance/` | Free+ | Daily equity series |
 | `GET, POST /webhooks/` | Pro+ | List or register webhooks |
 | `DELETE /webhooks/{id}/`, `POST /webhooks/{id}/verify/` | Pro+ | Delete a webhook, or retry its verification |
+| `POST /webhooks/{id}/test-delivery/` | Pro+ | Send a signed test event |
 | `GET, POST /alerts/` | Pro+ | List or create alerts |
 | `GET, PATCH, DELETE /alerts/{id}/` | Pro+ | Read, move, or delete one alert |
+| `GET /alerts/symbol-context/` | Pro+ | Price, limit and average volume figures for choosing a threshold |
 
 All endpoints require `X-API-Key`.
 
@@ -400,8 +416,7 @@ for event in client.iter_trades("2222", "2026-11-22"):
 ```
 
 `after_seq` returns only prints with a greater `trade_seq`. It requires `date` and is
-a filter, not a cursor. This is the recent tape, not official session volume
-(`page.complete_official_volume` is false).
+a filter, not a cursor. This is the recent tape, not official session volume.
 
 CLI:
 
@@ -462,7 +477,11 @@ client.delete_webhook(hook["id"])  # also deletes the alerts that deliver to it
 
 SAHMK POSTs a verification challenge to a new webhook URL. If the URL did not answer
 with 200, the response carries a `warning`; call `verify_webhook(id)` to retry;
-it raises `SahmkError` while the endpoint still fails.
+it raises `SahmkError` while the endpoint still fails. `test_webhook(id)` sends a signed
+test event and raises `SahmkError` when the endpoint does not answer 2xx.
+
+`alert_symbol_context(["2222", "1120"])` returns the current price, daily price limit and
+20-day average volume and value for each symbol, to help choose a threshold.
 
 ## WebSocket Streaming (Pro+)
 

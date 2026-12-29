@@ -391,6 +391,11 @@ class HistoricalResponse(_DictAccessMixin):
     adjustment: Optional[str] = None
     data: List[OHLCV] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    # Bars come oldest first, so when has_more is true the latest bars are missing.
+    total: Optional[int] = None
+    limit: Optional[int] = None
+    offset: Optional[int] = None
+    has_more: Optional[bool] = None
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "HistoricalResponse":
@@ -427,6 +432,10 @@ class HistoricalResponse(_DictAccessMixin):
             metadata=(HistoricalMetadata.from_dict(metadata_data) if isinstance(metadata_data, dict) else None),
             data=points,
             raw=d,
+            total=d.get("total"),
+            limit=d.get("limit"),
+            offset=d.get("offset"),
+            has_more=d.get("has_more"),
         )
 
 
@@ -1129,6 +1138,82 @@ class DividendsResponse(_DictAccessMixin):
             limit=data.get("limit"),
             offset=data.get("offset"),
             has_more=data.get("has_more"),
+            raw=data,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Corporate actions
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class CorporateAction(_DictAccessMixin):
+    """A completed bonus issue or share split."""
+
+    id: Optional[str] = None
+    type: Optional[str] = None
+    status: Optional[str] = None
+    announcement_date: Optional[str] = None
+    eligibility_date: Optional[str] = None
+    # First session with adjusted prices.
+    adjustment_date: Optional[str] = None
+    register_date: Optional[str] = None
+    distribution_date: Optional[str] = None
+    shares_before: Optional[int] = None
+    shares_after: Optional[int] = None
+    # Bonus issues only. None when the grant is not a whole-number ratio.
+    bonus_shares: Optional[int] = None
+    for_each_existing_shares: Optional[int] = None
+    # Share splits only.
+    par_before: Optional[float] = None
+    par_after: Optional[float] = None
+    new_shares_for_each_existing: Optional[int] = None
+    terms: Optional[Dict[str, Any]] = None
+    securities: List[Dict[str, Any]] = field(default_factory=list)
+    components: List[Dict[str, Any]] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "CorporateAction":
+        return cls(
+            id=data.get("id"),
+            type=data.get("type"),
+            status=data.get("status"),
+            announcement_date=data.get("announcement_date"),
+            eligibility_date=data.get("eligibility_date"),
+            adjustment_date=data.get("adjustment_date"),
+            register_date=data.get("register_date"),
+            distribution_date=data.get("distribution_date"),
+            shares_before=data.get("shares_before"),
+            shares_after=data.get("shares_after"),
+            bonus_shares=data.get("bonus_shares"),
+            for_each_existing_shares=data.get("for_each_existing_shares"),
+            par_before=data.get("par_before"),
+            par_after=data.get("par_after"),
+            new_shares_for_each_existing=data.get("new_shares_for_each_existing"),
+            terms=data.get("terms"),
+            securities=data.get("securities") or [],
+            components=data.get("components") or [],
+            raw=data,
+        )
+
+
+@dataclass
+class CorporateActionsResponse(_DictAccessMixin):
+    """Response from GET /corporate-actions/."""
+
+    symbol: Optional[str] = None
+    market: Optional[str] = None
+    actions: List[CorporateAction] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "CorporateActionsResponse":
+        return cls(
+            symbol=data.get("symbol"),
+            market=data.get("market"),
+            actions=[CorporateAction.from_dict(a) for a in data.get("actions") or []],
             raw=data,
         )
 
