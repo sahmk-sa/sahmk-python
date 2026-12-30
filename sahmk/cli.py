@@ -10,6 +10,7 @@ import sys
 
 from ._version import __version__
 from .client import (
+    USER_AGENT,
     HISTORICAL_INTERVAL_ALIASES,
     HISTORICAL_INTERVALS,
     SahmkClient,
@@ -472,6 +473,8 @@ def main(argv=None):
         base_url=args.base_url,
         timeout=args.timeout,
     )
+    # Name the CLI first, so its calls can be told apart from SDK calls.
+    client.session.headers["User-Agent"] = f"sahmk-cli/{__version__} {USER_AGENT}"
 
     try:
         if args.command == "quote":

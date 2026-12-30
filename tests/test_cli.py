@@ -184,6 +184,9 @@ class TestMainQuoteCommand:
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "2222" in captured.out
+        agent = responses.calls[0].request.headers["User-Agent"]
+        assert agent.startswith("sahmk-cli/")
+        assert " sahmk-python/" in agent
         assert "Saudi Arabian Oil Co" in captured.out
 
     @responses.activate
