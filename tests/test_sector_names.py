@@ -10,14 +10,14 @@ def test_company_reads_the_sector_name():
             "sector_name": "Energy",
             "sector_name_ar": "الطاقة",
             "market_id": "TASI",
-            "security_type": "Common Stock",
+            "security_type": "Equity",
             "isin": "SA14TG012N13",
         }
     )
     assert company.sector == company.sector_name == "Energy"
     assert company.sector_name_ar == "الطاقة"
     assert company.market_id == "TASI"
-    assert company.security_type == "Common Stock"
+    assert company.security_type == "Equity"
     assert company.isin == "SA14TG012N13"
     assert company.industry is None
 

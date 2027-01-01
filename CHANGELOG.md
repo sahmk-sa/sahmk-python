@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0] — 2027-01-01
+
 ### Fixed
 
 - Sector names were always `None`. `Company.sector`, `CompareRow.sector`, `Sector.name` and
@@ -16,6 +18,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - `sector_name` and `sector_name_ar` on `Company`, `CompareRow` and `Sector`; `market_id` on
   `Company` and `CompareRow`; `security_type` and `isin` on `Company`; `event_date` on `Event`.
+
+### Changed
+
+- The `sahmk` command names itself in the `User-Agent` header (`sahmk-cli/…`), before the package name.
 
 ## [1.4.0] — 2026-12-29
 
