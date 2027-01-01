@@ -6,6 +6,17 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Sector names were always `None`. `Company.sector`, `CompareRow.sector`, `Sector.name` and
+  `Sector.name_en` now read the names the API sends. `Sector.name` is the Arabic name, as
+  elsewhere in the package. `Company.industry` and `Sector.id` stay `None`: the API sends neither.
+
+### Added
+
+- `sector_name` and `sector_name_ar` on `Company`, `CompareRow` and `Sector`; `market_id` on
+  `Company` and `CompareRow`; `security_type` and `isin` on `Company`; `event_date` on `Event`.
+
 ## [1.4.0] — 2026-12-29
 
 ### Added

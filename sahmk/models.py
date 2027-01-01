@@ -538,7 +538,11 @@ class MarketMoversResponse(_DictAccessMixin):
 
 @dataclass
 class Sector(_DictAccessMixin):
-    """A sector from GET /market/sectors/."""
+    """A sector from GET /market/sectors/.
+
+    ``name`` is the Arabic name, or the English one when the API sends no
+    Arabic name; ``name_en`` is the English name. The API sends no ``id``.
+    """
 
     id: Optional[str] = None
     name: Optional[str] = None
@@ -548,13 +552,19 @@ class Sector(_DictAccessMixin):
     volume: Optional[int] = None
     num_stocks: Optional[int] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    sector_name: Optional[str] = None
+    sector_name_ar: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Sector":
+        sector_name = data.get("sector_name")
+        sector_name_ar = data.get("sector_name_ar")
         return cls(
             id=data.get("id"),
-            name=data.get("name"),
-            name_en=data.get("name_en"),
+            name=data.get("name") or sector_name_ar or sector_name,
+            name_en=data.get("name_en") or sector_name,
+            sector_name=sector_name,
+            sector_name_ar=sector_name_ar,
             change_percent=data.get("change_percent"),
             avg_change_percent=data.get("avg_change_percent"),
             volume=data.get("volume"),
@@ -745,6 +755,9 @@ class Company(_DictAccessMixin):
     market), ``delisted_on`` (last session listed), ``inactive_reason``
     (``"transferred"``, ``"merged"`` or ``"delisted"``) and
     ``related_symbols``. A date the data does not hold is ``None``.
+
+    ``sector`` is the English sector name, the same as ``sector_name``. The API
+    sends no industry, so ``industry`` is ``None``.
     """
 
     symbol: Optional[str] = None
@@ -768,6 +781,11 @@ class Company(_DictAccessMixin):
     delisted_on: Optional[str] = None
     inactive_reason: Optional[str] = None
     related_symbols: List[RelatedSymbol] = field(default_factory=list)
+    sector_name: Optional[str] = None
+    sector_name_ar: Optional[str] = None
+    market_id: Optional[str] = None
+    security_type: Optional[str] = None
+    isin: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Company":
@@ -780,8 +798,13 @@ class Company(_DictAccessMixin):
             name=data.get("name"),
             name_en=data.get("name_en"),
             current_price=data.get("current_price"),
-            sector=data.get("sector"),
+            sector=data.get("sector") or data.get("sector_name"),
             industry=data.get("industry"),
+            sector_name=data.get("sector_name"),
+            sector_name_ar=data.get("sector_name_ar"),
+            market_id=data.get("market_id"),
+            security_type=data.get("security_type"),
+            isin=data.get("isin"),
             description=data.get("description"),
             website=data.get("website"),
             country=data.get("country"),
@@ -1024,7 +1047,10 @@ class RatiosResponse(_DictAccessMixin):
 
 @dataclass
 class CompareRow(_DictAccessMixin):
-    """A single company row from compare analytics."""
+    """A single company row from compare analytics.
+
+    ``sector`` is the English sector name, the same as ``sector_name``.
+    """
 
     symbol: Optional[str] = None
     company_name: Optional[str] = None
@@ -1035,13 +1061,19 @@ class CompareRow(_DictAccessMixin):
     ratios: Dict[str, Any] = field(default_factory=dict)
     key_metrics: Dict[str, Any] = field(default_factory=dict)
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    sector_name: Optional[str] = None
+    sector_name_ar: Optional[str] = None
+    market_id: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "CompareRow":
         return cls(
             symbol=data.get("symbol"),
             company_name=data.get("company_name"),
-            sector=data.get("sector"),
+            sector=data.get("sector") or data.get("sector_name"),
+            sector_name=data.get("sector_name"),
+            sector_name_ar=data.get("sector_name_ar"),
+            market_id=data.get("market_id"),
             market_cap=data.get("market_cap"),
             current_price=data.get("current_price"),
             coverage=data.get("coverage"),
@@ -1240,6 +1272,7 @@ class Event(_DictAccessMixin):
     # None when the event has no official announcement.
     source: Optional[Dict[str, Any]] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    event_date: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Event":
@@ -1253,6 +1286,7 @@ class Event(_DictAccessMixin):
             article_date=data.get("article_date"),
             created_at=data.get("created_at"),
             source=data.get("source"),
+            event_date=data.get("event_date"),
             raw=data,
         )
 
