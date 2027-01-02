@@ -651,6 +651,41 @@ class TestMarketEndpoints:
     """Tests for market data endpoints."""
 
     @responses.activate
+    def test_market_status(self, mock_client, sample_market_status_response):
+        """Every field the API sends is a typed attribute, and nothing extra is sent."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/market/status/",
+            json=sample_market_status_response,
+            status=200,
+        )
+
+        result = mock_client.market_status()
+
+        assert responses.calls[0].request.url.endswith("/market/status/")
+        for name, value in sample_market_status_response.items():
+            assert getattr(result, name) == value
+            assert result[name] == value
+
+    @responses.activate
+    def test_market_status_unknown_session_and_data_mode(self, mock_client, sample_market_status_response):
+        """Unknown stays None, not False, and data_mode is sent."""
+        responses.add(
+            responses.GET,
+            f"{mock_client.base_url}/market/status/",
+            json={**sample_market_status_response, "session": "UNKNOWN", "is_open": None, "next_change": None},
+            status=200,
+        )
+
+        result = mock_client.market_status(data_mode="delayed")
+
+        assert "data_mode=delayed" in responses.calls[0].request.url
+        assert result.is_open is None
+        assert result.next_change is None
+        with pytest.raises(ValueError):
+            mock_client.market_status(data_mode="live")
+
+    @responses.activate
     def test_market_summary(self, mock_client, sample_market_summary_response):
         """Test getting market summary."""
         responses.add(

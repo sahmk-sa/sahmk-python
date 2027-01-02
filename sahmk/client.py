@@ -29,6 +29,7 @@ if TYPE_CHECKING:
         HistoricalResponse,
         MarketDepth,
         MarketMoversResponse,
+        MarketStatus,
         MarketSummary,
         Quote,
         SectorsResponse,
@@ -660,6 +661,24 @@ class SahmkClient:
     # -------------------------------------------------------------------------
     # Market
     # -------------------------------------------------------------------------
+
+    def market_status(self, data_mode: Optional[str] = None) -> MarketStatus:
+        """
+        Check whether the market is open, the current session, and when it
+        next opens and closes. Covers shares, REITs and closed-end funds;
+        ETFs, Sukuk and bonds stop at 15:00.
+
+        Args:
+            data_mode: Optional "realtime" or "delayed". Omit to get the best
+                       your plan includes.
+
+        Returns:
+            MarketStatus object. ``is_open`` is None when the session is UNKNOWN.
+        """
+        from .models import MarketStatus
+
+        data = self._request("GET", "/market/status/", params=self._with_data_mode(None, data_mode))
+        return MarketStatus.from_dict(data)
 
     def market_summary(self, index: Optional[str] = None, data_mode: Optional[str] = None) -> MarketSummary:
         """

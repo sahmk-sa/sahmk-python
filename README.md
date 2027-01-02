@@ -200,6 +200,7 @@ The SDK does not hard-block these requests client-side; it passes the API respon
 ```bash
 export SAHMK_API_KEY="your_api_key"
 sahmk quote 2222
+sahmk market status
 sahmk market summary --index NOMU
 sahmk market gainers --limit 5 --index NOMUC
 sahmk historical 2222 --from 2026-01-01 --to 2026-01-28
@@ -287,6 +288,18 @@ A line is `None` when the company does not report it or it does not apply to the
 template. Costs and expenses are positive amounts. `metrics="core"` returns short rows.
 
 Analytics responses carry a short `meta` with `period`, `metrics`, and `warnings`.
+
+## Market Status
+
+```python
+status = client.market_status()
+print(status.is_open)      # True, False, or None when unknown
+print(status.session)      # e.g. REGULAR, CLOSING_AUCTION, CLOSED
+print(status.next_close)   # scheduled end of trading
+```
+
+Available on every plan. It covers shares, REITs and closed-end funds; ETFs, Sukuk and
+bonds stop at 15:00. On delayed plans it follows the published schedule.
 
 ## Market Index Scoping
 

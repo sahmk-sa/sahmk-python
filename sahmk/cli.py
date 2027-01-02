@@ -69,7 +69,7 @@ def _build_parser():
     market_parser = subparsers.add_parser("market", help="Market overview endpoints.")
     market_parser.add_argument(
         "view",
-        choices=["summary", "gainers", "losers", "volume", "value", "sectors"],
+        choices=["status", "summary", "gainers", "losers", "volume", "value", "sectors"],
         help="Market data view.",
     )
     market_parser.add_argument(
@@ -485,7 +485,9 @@ def main(argv=None):
                 parser.error("At least one symbol is required for quotes.")
             result = client.quotes(symbols)
         elif args.command == "market":
-            if args.view == "summary":
+            if args.view == "status":
+                result = client.market_status()
+            elif args.view == "summary":
                 result = client.market_summary(index=args.index)
             elif args.view == "gainers":
                 result = client.gainers(limit=args.limit, index=args.index)

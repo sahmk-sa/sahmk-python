@@ -6,6 +6,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `market_status()` and `sahmk market status`: whether the market is open, the current session,
+  and when it next opens and closes. All plans.
+
 ## [1.5.0] — 2027-01-01
 
 ### Fixed

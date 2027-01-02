@@ -445,6 +445,45 @@ class HistoricalResponse(_DictAccessMixin):
 
 
 @dataclass
+class MarketStatus(_DictAccessMixin):
+    """Response from GET /market/status/."""
+
+    session: Optional[str] = None
+    is_open: Optional[bool] = None
+    is_trading_day: Optional[bool] = None
+    session_source: Optional[str] = None
+    next_change: Optional[str] = None
+    next_open: Optional[str] = None
+    next_close: Optional[str] = None
+    timezone: Optional[str] = None
+    coverage: Optional[str] = None
+    is_delayed: Optional[bool] = None
+    delay_minutes: Optional[int] = None
+    price_session: Optional[str] = None
+    checked_at: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "MarketStatus":
+        return cls(
+            session=data.get("session"),
+            is_open=data.get("is_open"),
+            is_trading_day=data.get("is_trading_day"),
+            session_source=data.get("session_source"),
+            next_change=data.get("next_change"),
+            next_open=data.get("next_open"),
+            next_close=data.get("next_close"),
+            timezone=data.get("timezone"),
+            coverage=data.get("coverage"),
+            is_delayed=data.get("is_delayed"),
+            delay_minutes=data.get("delay_minutes"),
+            price_session=data.get("price_session"),
+            checked_at=data.get("checked_at"),
+            raw=data,
+        )
+
+
+@dataclass
 class MarketSummary(_DictAccessMixin):
     """Response from GET /market/summary/."""
 

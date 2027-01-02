@@ -101,6 +101,26 @@ def sample_historical_response():
 
 
 @pytest.fixture
+def sample_market_status_response():
+    """Sample market status API response (matches live API shape)."""
+    return {
+        "session": "CLOSING_AUCTION",
+        "is_open": True,
+        "is_trading_day": True,
+        "session_source": "exchange",
+        "next_change": "2026-12-31T15:10:00+03:00",
+        "next_open": "2027-01-03T10:00:00+03:00",
+        "next_close": "2026-12-31T15:20:00+03:00",
+        "timezone": "Asia/Riyadh",
+        "coverage": "equities",
+        "is_delayed": False,
+        "delay_minutes": 0,
+        "price_session": "CLOSING_AUCTION",
+        "checked_at": "2026-12-31T15:05:00+03:00",
+    }
+
+
+@pytest.fixture
 def sample_market_summary_response():
     """Sample market summary API response (matches live API shape)."""
     return {

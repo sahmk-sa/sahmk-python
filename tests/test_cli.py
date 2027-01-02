@@ -265,6 +265,20 @@ class TestMainMarketCommand:
     """Tests for main function with market command."""
 
     @responses.activate
+    def test_market_status(self, capsys, sample_market_status_response, monkeypatch):
+        """Test market status command."""
+        monkeypatch.setenv("SAHMK_API_KEY", "test_key")
+        responses.add(
+            responses.GET,
+            "https://api.sahmk.sa/api/v1/market/status/",
+            json=sample_market_status_response,
+            status=200,
+        )
+
+        assert main(["market", "status"]) == 0
+        assert "CLOSING_AUCTION" in capsys.readouterr().out
+
+    @responses.activate
     def test_market_summary(self, capsys, sample_market_summary_response, monkeypatch):
         """Test market summary command."""
         monkeypatch.setenv("SAHMK_API_KEY", "test_key")
